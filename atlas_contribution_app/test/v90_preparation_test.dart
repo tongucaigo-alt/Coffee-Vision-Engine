@@ -135,7 +135,7 @@ void main() {
           isNull,
         );
         final controller = player(tester);
-          await tester.pump(const Duration(milliseconds: 2800));
+        await tester.pump(const Duration(milliseconds: 2800));
         final before = controller.value;
         expect(before, greaterThan(0));
         Future<void> capture(String stage) async {

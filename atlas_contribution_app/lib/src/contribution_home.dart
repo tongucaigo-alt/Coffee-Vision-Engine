@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'dart:io';
 import 'dart:async';
 import 'ai/ai_contract.dart' show playTestEnabled;
@@ -18,6 +19,7 @@ import 'coffee_photo_layout.dart';
 import 'gallery_import.dart';
 import 'capture_settings.dart';
 import 'cropped_photo.dart';
+import 'dream_stone_pages.dart';
 import 'atlas_design.dart';
 import 'atlas_button_artwork.dart';
 import 'atlas_home_atmosphere.dart';
@@ -36,6 +38,8 @@ import 'umay_guide_scope.dart';
 import 'umay_guide_catalog.dart';
 import 'umay_annotation_guide.dart';
 import 'umay_camera_guide.dart';
+import 'umay_guide_illustration.dart';
+import 'umay_validation_notice.dart';
 
 part 'contribution_design.dart';
 part 'photo_set_flow.dart';
@@ -107,6 +111,7 @@ class ContributionHome extends StatefulWidget {
     this.modern = false,
     this.tarotPage,
     this.tarotHistoryPage,
+    this.moonPage,
     this.onConfirmedRecorded,
     this.recordState,
     this.recordStarred,
@@ -139,6 +144,7 @@ class ContributionHome extends StatefulWidget {
   final bool modern;
   final Widget? tarotPage;
   final Widget? tarotHistoryPage;
+  final Widget? moonPage;
   final Future<RecordPreparationStatus> Function(
     Map<String, dynamic>,
     Set<String>,
@@ -412,7 +418,7 @@ class _ContributionHomeState extends State<ContributionHome>
     if (!mounted) return false;
     bool adult = false, permission = false;
     final accepted =
-        await showDialog<bool>(
+        await showAtlasDialog<bool>(
           context: context,
           builder: (context) => StatefulBuilder(
             builder: (context, change) => AlertDialog(
@@ -578,7 +584,7 @@ class _ContributionHomeState extends State<ContributionHome>
     }
     if (_busy || !widget.service.isOffline || _draft?.queued == true) return;
     if (!replace && _draft != null) {
-      final discard = await showDialog<bool>(
+      final discard = await showAtlasDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Yarım kalan çalışman var'),
@@ -750,7 +756,7 @@ class _ContributionHomeState extends State<ContributionHome>
             !widget.modern &&
             widget.onReadFortune != null &&
             ((row['document'] as Map)['photos'] as List).isNotEmpty) {
-          final open = await showDialog<bool>(
+          final open = await showAtlasDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Kayıt tamamlandı'),
@@ -794,7 +800,7 @@ class _ContributionHomeState extends State<ContributionHome>
       });
       presentation?.finish();
       if (mounted && generate) {
-        await showDialog<void>(
+        await showAtlasDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
             title: Text(receiptSaved ? 'Kayıt korundu' : 'Kayıt tamamlanamadı'),
@@ -833,7 +839,7 @@ class _ContributionHomeState extends State<ContributionHome>
   }
 
   Future<void> _discard() async {
-    final yes = await showDialog<bool>(
+    final yes = await showAtlasDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Bu taslak silinsin mi?'),
@@ -927,7 +933,7 @@ class _ContributionHomeState extends State<ContributionHome>
         _busy &&
         _draft != null &&
         widget.fortuneProgress != null) {
-      return Scaffold(
+      return atlasScaffold(
         appBar: AppBar(title: const Text('Fincanının Hikâyesi')),
         body: ValueListenableBuilder<FortuneProgress>(
           valueListenable: widget.fortuneProgress!,
@@ -949,7 +955,7 @@ class _ContributionHomeState extends State<ContributionHome>
     }
     if (widget.modern) return _buildAtlas();
     final draft = _draft;
-    return Scaffold(
+    return atlasScaffold(
       appBar: AppBar(
         title: Text(
           widget.service.isOffline ? 'Atlas Katkı · Yerel' : 'Atlas Katkı',
@@ -1491,7 +1497,7 @@ class _ContributionHistoryState extends State<ContributionHistory>
   }
 
   Future<void> _remove(Map<String, dynamic> row) async {
-    final yes = await showDialog<bool>(
+    final yes = await showAtlasDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Katkın silinsin mi?'),
@@ -1558,11 +1564,11 @@ class _ContributionHistoryState extends State<ContributionHistory>
       widget.modern && widget.onlyRoot == null
       ? (widget.embedded
             ? _atlasHistory()
-            : Scaffold(
+            : atlasScaffold(
                 appBar: AppBar(title: const Text('Kayıtlarım')),
                 body: _atlasHistory(),
               ))
-      : Scaffold(
+      : atlasScaffold(
           appBar: AppBar(
             title: Text(
               widget.service.isOffline ? 'Kayıtlarım' : 'Gönderdiklerim',
@@ -1667,7 +1673,7 @@ class _ContributionHistoryState extends State<ContributionHistory>
                                   await Navigator.push(
                                     context,
                                     MaterialPageRoute<void>(
-                                      builder: (_) => Scaffold(
+                                      builder: (_) => atlasScaffold(
                                         appBar: AppBar(
                                           title: const Text('Fotoğraflarım'),
                                         ),

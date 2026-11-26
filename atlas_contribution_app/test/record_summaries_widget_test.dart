@@ -75,7 +75,9 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
-          matching: find.text('Kayıtlarım'),
+          matching: find.byWidgetPredicate(
+            (w) => w is NavigationDestination && w.label == 'Kayıtlarım',
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -73,6 +73,8 @@ Future<void> ready(WidgetTester t) async {
       for (final asset in [
         'assets/umay/umay-speaking-left.png',
         'assets/umay/umay-speaking-right.png',
+        'assets/umay/umay-calm-left.png',
+        'assets/umay/umay-calm-right.png',
         'assets/guide/example-cup.png',
         'assets/brand/atlas-logo.png',
         'assets/buttons/atlas_camera_button.webp',
@@ -251,9 +253,9 @@ void main() {
       expect(await reopened.restartAll(), true);
       final restarted = UmayGuideController(c.directory);
       await restarted.load();
-      expect(restarted.shown, isEmpty);
-      expect(restarted.automatic, true);
-      expect(restarted.shouldShow('home'), true);
+      expect(restarted.shown, {'home'});
+      expect(restarted.automatic, false);
+      expect(restarted.shouldShow('home'), false);
       restarted.dispose();
       expect(sentinel.readAsStringSync(), 'unchanged');
       c.dispose();
@@ -266,7 +268,7 @@ void main() {
     (t) async {
       var created = 0, actions = 0;
       final id = ValueNotifier('one');
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('one');
       await t.pumpWidget(
         app(
           ValueListenableBuilder<String>(
@@ -295,6 +297,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('probe-action')));
       await t.pump();
       expect(actions, 1);
+      c.requestReplay('two');
       id.value = 'two';
       await ready(t);
       expect(find.text('1/2'), findsOneWidget);
@@ -347,10 +350,12 @@ void main() {
       await t.tap(find.text('Open'));
       await ready(t);
       await c.setAutomatic(true);
+      c.requestReplay('inner');
       await ready(t);
       expect(c.shown, {'inner'});
       expect(find.byKey(const ValueKey('umay-tour-avatar')), findsOneWidget);
       await skip(t);
+      c.requestReplay('outer');
       await t.binding.handlePopRoute();
       await ready(t);
       expect(c.shown, {'inner', 'outer'});
@@ -363,7 +368,7 @@ void main() {
   testWidgets(
     'background does not consume first entry and preserves a visible step',
     (t) async {
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('resume');
       t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -401,7 +406,7 @@ void main() {
   testWidgets(
     'annotation lesson creates the real editor only after finishing',
     (t) async {
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('annotation');
       var created = 0;
       final audit = AnnotationGuideAudit();
       await t.pumpWidget(
@@ -420,7 +425,7 @@ void main() {
         ),
       );
       await ready(t);
-      expect(find.text('1/18'), findsOneWidget);
+      expect(find.text('1/5'), findsOneWidget);
       expect(created, 0);
       await skip(t);
       expect(created, 1);
@@ -451,23 +456,25 @@ void main() {
         ),
       );
       await ready(t);
-      expect(find.text('1/4'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       await skip(t);
       await t.tap(find.byKey(const ValueKey('atlas-nav-settings')));
       await ready(t);
-      expect(c.shown.contains('settings'), true);
-      await skip(t);
+      expect(c.shown.contains('settings'), false);
+      expect(find.byKey(const ValueKey('umay-tour-avatar')), findsNothing);
       await t.tap(find.byKey(const ValueKey('settings-guide')));
+      await ready(t);
+      await t.tap(find.widgetWithText(ListTile, 'Kullanım Rehberi'));
       await ready(t);
       expect(find.text('Umay ile Atlas’ı tanı'), findsOneWidget);
       await capture(t, key, 'settings-hub');
       await t.tap(find.byKey(const ValueKey('guide-replay-annotation')));
       await ready(t);
-      expect(find.text('1/18'), findsOneWidget);
+      expect(find.text('1/5'), findsOneWidget);
       await skip(t);
-      expect(find.byKey(const ValueKey('settings-guide')), findsOneWidget);
+      expect(find.byKey(const ValueKey('atlas-nav-settings')), findsOneWidget);
       expect(store.writes, 0);
-      expect(c.shown, containsAll(['home', 'settings', 'annotation']));
+      expect(c.shown, containsAll(['home', 'annotation']));
       await t.pumpWidget(const SizedBox.shrink());
       c.dispose();
     },
@@ -498,6 +505,22 @@ void main() {
         await ready(t);
         for (var i = 0; i < umayCameraSteps.length; i++) {
           expect(find.text('${i + 1}/5'), findsOneWidget);
+          if (i == 0 && scale == 1) {
+            expect(
+              t.getRect(find.byKey(const ValueKey('umay-tour-target'))),
+              t.getRect(find.byKey(const ValueKey('umay-camera-framing'))),
+            );
+            expect(
+              t
+                  .getRect(find.byKey(const ValueKey('umay-tour-target')))
+                  .overlaps(
+                    t.getRect(
+                      find.byKey(const ValueKey('coffee-camera-brand-title')),
+                    ),
+                  ),
+              isFalse,
+            );
+          }
           expect(
             find.byKey(const ValueKey('umay-tour-next')).hitTestable(),
             findsOneWidget,
@@ -518,18 +541,22 @@ void main() {
     'actual profile and privacy guide target existing controls without writes',
     (t) async {
       final profile = ProfileMemory();
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('profile');
       final key = GlobalKey();
       await t.pumpWidget(app(UserProfilePage(store: profile), c, capture: key));
       await ready(t);
       for (var i = 0; i < umayProfileSteps.length; i++) {
-        expect(find.text('${i + 1}/4'), findsOneWidget);
+        expect(
+          find.text('${i + 1}/${umayProfileSteps.length}'),
+          findsOneWidget,
+        );
         expect(t.takeException(), isNull);
         await t.tap(find.byKey(const ValueKey('umay-tour-next')));
         await ready(t);
       }
       expect(profile.writes, 0);
       await t.pumpWidget(const SizedBox.shrink());
+      c.requestReplay('privacy');
       await t.pumpWidget(app(const PrivacySupportPage(), c, capture: key));
       await ready(t);
       expect(c.shown, containsAll(['profile', 'privacy']));
@@ -543,7 +570,7 @@ void main() {
   testWidgets(
     'actual Tarot stages show their own guide without selecting or generating',
     (t) async {
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('tarot');
       final cards = catalog();
       final seed = fixture();
       final memory = TarotMemory(seed);
@@ -573,6 +600,7 @@ void main() {
         selected: const [],
         revealed: 0,
       );
+      c.requestReplay('tarot-selection');
       memory.draw = selection;
       await t.pumpWidget(
         app(
@@ -586,6 +614,7 @@ void main() {
       await capture(t, key, 'tarot-selection');
       await skip(t);
       await t.pumpWidget(const SizedBox.shrink());
+      c.requestReplay('tarot-ready');
       memory.draw = seed;
       await t.pumpWidget(
         app(
@@ -639,6 +668,9 @@ void main() {
     );
     await ready(t);
     await t.tap(find.byKey(const ValueKey('coffee-resume')));
+    await ready(t);
+    expect(c.shown, isNot(contains('photos')));
+    c.requestReplay('photos');
     await ready(t);
     expect(c.shown, contains('photos'));
     await capture(t, key, 'photo-review');
@@ -695,7 +727,7 @@ void main() {
           ),
         );
       });
-      final c = UmayGuideController();
+      final c = UmayGuideController()..requestReplay('connection');
       final key = GlobalKey();
       await t.pumpWidget(app(AiLabPage(runtime: runtime), c, capture: key));
       await ready(t);
@@ -722,6 +754,7 @@ void main() {
         ),
       );
       await ready(t);
+      c.requestReplay('report');
       await t.tap(find.text('Bu yorumu bildir'));
       for (
         var wait = 0;

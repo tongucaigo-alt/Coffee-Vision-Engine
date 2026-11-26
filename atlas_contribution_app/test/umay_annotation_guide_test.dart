@@ -96,7 +96,7 @@ void main() {
   });
 
   testWidgets(
-    '18 actual annotation targets, prepared sample states and no save/generation actions',
+    '5 actual annotation targets, prepared sample states and no save/generation actions',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(412, 892);
@@ -117,7 +117,7 @@ void main() {
       );
       await _ready(tester);
       for (var i = 0; i < umayAnnotationSteps.length; i++) {
-        expect(find.text('${i + 1}/18'), findsOneWidget);
+        expect(find.text('${i + 1}/5'), findsOneWidget);
         expect(find.byType(AnnotationPage), findsOneWidget);
         final marker = find.byKey(const ValueKey('umay-tour-target'));
         final target = find.byKey(ValueKey(umayAnnotationSteps[i].target));
@@ -136,28 +136,10 @@ void main() {
           isFalse,
           reason: 'step ${i + 1} overlaps target',
         );
-        if (i == 1) {
-          expect(
-            tester
-                .widget<Semantics>(
-                  find
-                      .ancestor(
-                        of: target,
-                        matching: find.byWidgetPredicate(
-                          (w) => w is Semantics && w.properties.label == 'Taşı',
-                        ),
-                      )
-                      .first,
-                )
-                .properties
-                .selected,
-            true,
-          );
-        }
-        if ([3, 4].contains(i)) {
+        if ([1].contains(i)) {
           expect(find.byType(LabelPicker), findsOneWidget);
         }
-        if ([5, 7, 8].contains(i)) {
+        if ([2].contains(i)) {
           expect(find.byKey(const ValueKey('selected-region')), findsOneWidget);
         }
         _unchanged(audit);
@@ -175,7 +157,7 @@ void main() {
           );
           expect(message.controller!.position.maxScrollExtent, 0);
         }
-        expect(find.text('${i + 1}/18'), findsOneWidget);
+        expect(find.text('${i + 1}/5'), findsOneWidget);
         await _capture(
           tester,
           key,
@@ -198,15 +180,15 @@ void main() {
         _app(UmayAnnotationGuide(audit: audit, onFinish: (_) {})),
       );
       await _ready(tester);
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 3; i++) {
         await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
         await _ready(tester);
       }
-      expect(find.text('8/18'), findsOneWidget);
-      for (var i = 7; i > 2; i--) {
+      expect(find.text('4/5'), findsOneWidget);
+      for (var i = 3; i > 0; i--) {
         await tester.tap(find.byKey(const ValueKey('umay-tour-back')));
         await _ready(tester);
-        expect(find.text('$i/18'), findsOneWidget);
+        expect(find.text('$i/5'), findsOneWidget);
         expect(find.byKey(const ValueKey('umay-tour-target')), findsOneWidget);
       }
       expect(find.byType(LabelPicker), findsNothing);
@@ -223,7 +205,7 @@ void main() {
       _app(UmayAnnotationGuide(onFinish: (_) {}), reduced: false),
     );
     await _ready(tester);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 1; i++) {
       await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
       await _ready(tester);
     }
@@ -236,7 +218,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await _ready(tester);
-    expect(find.text('4/18'), findsOneWidget);
+    expect(find.text('2/5'), findsOneWidget);
     expect(find.byType(LabelPicker), findsOneWidget);
     expect(find.byKey(const ValueKey('umay-tour-avatar')), findsOneWidget);
     expect(find.byKey(const ValueKey('umay-tour-target')), findsOneWidget);
@@ -251,18 +233,18 @@ void main() {
         _app(const UmayGuidePreview(startWithAnnotationTour: true)),
       );
       await _ready(tester);
-      expect(find.text('1/18'), findsOneWidget);
+      expect(find.text('1/5'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('umay-tour-skip')));
       await _ready(tester);
       expect(find.text('İşaretlemeyi yeniden göster'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('umay-tour-restart')));
       await _ready(tester);
-      expect(find.text('1/18'), findsOneWidget);
+      expect(find.text('1/5'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('umay-tour-skip')));
       await _ready(tester);
       await tester.tap(find.byKey(const ValueKey('umay-tour-other')));
       await _ready(tester);
-      expect(find.text('1/4'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -294,7 +276,7 @@ void main() {
           reason: 'bold message at step ${i + 1}',
         );
         expect(tester.takeException(), isNull);
-        if ([0, 1, 3, 5].contains(i)) {
+        if ([0, 1, 2, 4].contains(i)) {
           await _capture(tester, key, 'phone-bold-step-${i + 1}');
         }
         await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
@@ -322,7 +304,7 @@ void main() {
         );
         await _ready(tester);
         for (var i = 0; i < umayAnnotationSteps.length; i++) {
-          expect(find.text('${i + 1}/18'), findsOneWidget);
+          expect(find.text('${i + 1}/5'), findsOneWidget);
           expect(
             find.byKey(const ValueKey('umay-tour-next')).hitTestable(),
             findsOneWidget,
@@ -343,7 +325,7 @@ void main() {
             0,
           );
           expect(tester.takeException(), isNull, reason: 'step ${i + 1}');
-          if ([0, 3, 5, 7, 9, 17].contains(i)) {
+          if ([0, 1, 2, 4].contains(i)) {
             await _capture(tester, key, 'small-${scale}x-step-${i + 1}');
           }
           await tester.tap(find.byKey(const ValueKey('umay-tour-next')));

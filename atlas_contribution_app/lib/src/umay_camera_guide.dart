@@ -8,7 +8,7 @@ import 'umay_home_tour.dart';
 
 const umayCameraSteps = [
   UmayTourStep(
-    target: 'coffee-camera-brand-title',
+    target: 'umay-camera-framing',
     message:
         'Önce kamerayı tanıyalım. Fincanı sabit tut; telefonunu, fincanın içi hedef alanda görünecek şekilde yerleştir.',
   ),
@@ -71,8 +71,18 @@ class UmayCameraGuide extends StatelessWidget {
                   targetGeometry: target,
                 ),
               ),
+              Positioned(
+                left: target.center.dx - target.radius,
+                top: target.center.dy - target.radius,
+                width: target.radius * 2,
+                height: target.radius * 2,
+                child: const IgnorePointer(
+                  child: SizedBox(key: ValueKey('umay-camera-framing')),
+                ),
+              ),
               CameraPresentationChrome(
                 presentation: const CoffeeCameraPresentation(
+                  controlStyle: atlasCameraControlStyle,
                   backgroundImage: AssetImage('assets/brand/atlas-logo.png'),
                   title: 'Kamera rehberi · Örnek',
                   stepLabel: 'Fotoğraf çekilmez',
@@ -83,6 +93,7 @@ class UmayCameraGuide extends StatelessWidget {
                 guidance: 'Telefonunu sabit tut.',
                 shutter: IconButton.filled(
                   key: const ValueKey('guide-camera-shutter'),
+                  style: atlasCameraControlStyle,
                   onPressed: () {},
                   iconSize: 38,
                   icon: const Icon(Icons.camera_alt),

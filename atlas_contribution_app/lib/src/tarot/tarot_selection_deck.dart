@@ -6,11 +6,13 @@ class _TarotSelectionDeck extends StatefulWidget {
     required this.selected,
     required this.locked,
     required this.onSelect,
+    this.height = 220,
   });
   final ScrollController controller;
   final Set<int> selected;
   final bool locked;
   final ValueChanged<int> onSelect;
+  final double height;
   @override
   State<_TarotSelectionDeck> createState() => _TarotSelectionDeckState();
 }
@@ -139,7 +141,7 @@ class _TarotSelectionDeckState extends State<_TarotSelectionDeck>
   Widget _positioned(int i, Widget child, {required Key key}) => Positioned(
     key: key,
     left: _padding + i * _step,
-    top: 47 + _distance(i).abs() * 5,
+    top: (widget.height - _height) / 2 + _distance(i).abs() * 5,
     width: _width,
     height: _height,
     child: Transform.rotate(angle: _distance(i) * math.pi / 90, child: child),
@@ -147,7 +149,7 @@ class _TarotSelectionDeckState extends State<_TarotSelectionDeck>
   @override
   Widget build(BuildContext context) => SizedBox(
     key: const ValueKey('tarot-deck'),
-    height: 220,
+    height: widget.height,
     child: ColoredBox(
       color: atlasCream,
       child: LayoutBuilder(
@@ -193,7 +195,7 @@ class _TarotSelectionDeckState extends State<_TarotSelectionDeck>
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
                   width: _contentWidth,
-                  height: 220,
+                  height: widget.height,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [

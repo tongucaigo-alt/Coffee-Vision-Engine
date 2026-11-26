@@ -30,3 +30,7 @@ file_size_limit = "5MiB"
 
 [functions.contribution-api]
 verify_jwt = false
+
+# atlas-coffee verifies the bearer with Auth before it handles any route.
+[functions.atlas-coffee]
+verify_jwt = false

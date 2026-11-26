@@ -189,6 +189,10 @@ void main() {
           ),
         ),
       );
+      if (find.widgetWithText(ListTile, 'Görünüm').evaluate().isNotEmpty) {
+        await tester.tap(find.widgetWithText(ListTile, 'Görünüm'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Kullanım Rehberi'));
       await tester.pumpAndSettle();
       await _last(tester);
@@ -471,12 +475,16 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ayarlar'));
+      await tester.tap(mainDestination('Ayarlar'));
       await tester.pumpAndSettle();
+      if (find.widgetWithText(ListTile, 'Görünüm').evaluate().isNotEmpty) {
+        await tester.tap(find.widgetWithText(ListTile, 'Görünüm'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Kullanım Rehberi'));
       await tester.pumpAndSettle();
       expect(opened, 1);
-      expect(find.text('Sana ait, senin kontrolünde.'), findsOneWidget);
+      expect(find.text('Görünüm'), findsOneWidget);
       expect(await tester.runAsync(() => store.hasLocalAcceptance()), false);
       expect(store.writes, 0);
     },
@@ -498,15 +506,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(homeAction('Fincanını Tara'), findsOneWidget);
       expect(store.writes, 0);
-      await tester.tap(find.text('Ayarlar'));
+      await tester.tap(mainDestination('Ayarlar'));
       await tester.pumpAndSettle();
       final count = guide.writes.length;
+      if (find.widgetWithText(ListTile, 'Görünüm').evaluate().isNotEmpty) {
+        await tester.tap(find.widgetWithText(ListTile, 'Görünüm'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.text('Kullanım Rehberi'));
       await tester.pumpAndSettle();
       expect(find.text('Atlas’a hoş geldin'), findsOneWidget);
       await tester.tap(find.byTooltip('Rehberi kapat'));
       await tester.pumpAndSettle();
-      expect(find.text('Sana ait, senin kontrolünde.'), findsOneWidget);
+      expect(find.text('Görünüm'), findsOneWidget);
       expect(guide.writes.length, count);
       expect(store.writes, 0);
       expect(await store.hasLocalAcceptance(), false);

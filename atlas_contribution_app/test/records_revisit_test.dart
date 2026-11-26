@@ -45,7 +45,9 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text(name),
+        matching: find.byWidgetPredicate(
+          (w) => w is NavigationDestination && w.label == name,
+        ),
       ),
     );
     await tester.pumpAndSettle();

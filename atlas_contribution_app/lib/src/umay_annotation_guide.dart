@@ -11,99 +11,29 @@ import 'package:flutter/material.dart';
 const umayAnnotationSteps = <UmayTourStep>[
   UmayTourStep(
     target: 'annotation-viewport',
-    message: 'Bu örnek fotoğrafı iki parmağınla büyütüp küçültebilirsin.',
-    radius: 14,
+    message:
+        'Bir şekil gördüğünde İşaret açıkken fotoğrafta o yere dokun. İki parmağınla büyütebilirsin.',
     targetLabel: 'Örnek fotoğraf. Tanıtıma devam et.',
-  ),
-  UmayTourStep(
-    target: 'coffee-mode-surface-false',
-    message:
-        'Taşı’yı seçince büyüttüğün fotoğrafı tek parmağınla kaydırabilirsin. Böylece farklı yerlere yakından bakabiliriz.',
-  ),
-  UmayTourStep(
-    target: 'coffee-mode-surface-true',
-    message:
-        'Bir şekil gördüğünde İşaret’i seçip fotoğrafta o yere dokun. Açılan listeden neye benzediğini seçebilirsin.',
-  ),
-  UmayTourStep(
-    target: 'coffee-label-bird',
-    message:
-        'Dokunduğun alan için bir şekil seç. Örneğin Kuş’u seçersen o alana bir Kuş işareti eklenir.',
-    fallback:
-        'Dokunduğun alan için listeden bir şekil seçebilirsin. Kuş, Kalp veya sana en yakın gelen başka bir şekil olabilir.',
   ),
   UmayTourStep(
     target: 'coffee-label-search',
     message:
-        'Aradığın şeklin adını buraya yazabilirsin. Üstteki başlıklardan hayvanlara, doğaya ve diğer şekillere de bakabilirsin.',
+        'Açılan listeden şeklin neye benzediğini seç. Adını yazarak da arayabilirsin; örneğin Kuş.',
   ),
   UmayTourStep(
     target: 'resize-corner-0',
     message:
-        'Örnek olarak bir alanı Kuş diye işaretledik. Kutuyu köşelerinden çekerek düzelt; ortasından tutarak yerini değiştir.',
-    fallback:
-        'Seçili kutuyu köşelerinden çekerek büyütebilir veya küçültebilirsin. Ortasından tutarak yerini değiştirebilirsin.',
-    targetLabel: 'İşaret kutusunun köşesi. Tanıtıma devam et.',
-  ),
-  UmayTourStep(
-    target: 'coffee-region-guide-bird',
-    message:
-        'Seçtiğin şekiller burada birikir. Bir şeklin adına dokununca fotoğraftaki kutusu seçilir; yeniden dokununca seçim kapanır.',
-  ),
-  UmayTourStep(
-    target: 'coffee-change-region',
-    message:
-        'Bu şekil başka bir şeye benziyorsa Değiştir’e dokun. Aynı kutu için listeden yeni bir şekil seçebilirsin.',
-  ),
-  UmayTourStep(
-    target: 'coffee-remove-region',
-    message:
-        'Bu işareti istemiyorsan Kaldır’a dokun. Yalnızca seçtiğin işaret kaldırılır; fotoğrafın silinmez.',
-  ),
-  UmayTourStep(
-    target: 'coffee-focus-surface-Aşk',
-    message:
-        'İstersen falında Aşk, İş veya Para konusuna ağırlık verebilirsin. Seçtiğin konuya yeniden dokunarak seçimini kaldırabilirsin.',
-  ),
-  UmayTourStep(
-    target: 'coffee-next-photo',
-    message:
-        'Sağ okla sonraki, sol okla önceki fotoğrafa geçebilirsin. Her fotoğrafın işaretleri kendisine bağlı kalır.',
-  ),
-  UmayTourStep(
-    target: 'coffee-zoom-control',
-    message:
-        'Çok yakınlaştıysan bu tuş fotoğrafı yeniden ekrana sığdırır. Eklediğin işaretler korunur.',
-  ),
-  UmayTourStep(
-    target: 'coffee-not-seen',
-    message:
-        'Fotoğrafta bir şekil göremiyorsan Göremedim’i seçebilirsin. Bir şey işaretlemek zorunda değilsin; sonraki fotoğrafa geçeriz.',
-  ),
-  UmayTourStep(
-    target: 'coffee-uncertain',
-    message:
-        'Bir şekil var gibi ama neye benzediğinden emin değil misin? Emin değilim’i seçip sonraki fotoğrafa geçebilirsin.',
-  ),
-  UmayTourStep(
-    target: 'coffee-skip-photo',
-    message:
-        'Bu fotoğrafa şimdi bakmak istemiyorsan Bu fotoğrafı geç’i seçebilirsin. Fotoğraf silinmez.',
+        'İşaretin kutusunu köşelerinden düzelt, ortasından tutup taşı. Seçtiğin işareti Değiştir veya Kaldır ile düzenleyebilirsin.',
   ),
   UmayTourStep(
     target: 'coffee-save-only',
     message:
-        'Yalnız Kaydet, fotoğraflarını ve seçtiğin şekilleri kaydeder. Falını hemen oluşturmak istemediğinde bunu kullanabilirsin.',
-  ),
-  UmayTourStep(
-    target: 'coffee-skip-remaining',
-    message:
-        'Kalanları geç, henüz bakmadığın fotoğrafları atlayıp bu ekrandan çıkarır. Buradan fal oluşturulmaz.',
+        'Şekil işaretlemek zorunda değilsin. Yalnız Kaydet ile fotoğraflarını ve seçtiklerini saklayıp sonra dönebilirsin.',
   ),
   UmayTourStep(
     target: 'coffee-create-fortune',
     message:
-        'Hazır olduğunda Falımı Oluştur’a dokunabilirsin. İşaretleme isteğe bağlı; istersen hiç şekil seçmeden de falını oluşturabilirsin.',
+        'Hazır olduğunda Falımı Oluştur’u seçebilirsin. Bu örnek anlatımda kayıt veya fal oluşturulmaz.',
   ),
 ];
 
@@ -163,7 +93,7 @@ class _AnnotationGuideSceneState extends State<_AnnotationGuideScene> {
   final _pageKey = GlobalKey();
   BuildContext? _pageContext;
 
-  bool get _hasRegion => [5, 6, 7, 8, 15, 17].contains(widget.step);
+  bool get _hasRegion => [2, 3, 4].contains(widget.step);
 
   ContributionPhoto get _photo => ContributionPhoto(
     role: CaptureRole.free,
@@ -191,13 +121,10 @@ class _AnnotationGuideSceneState extends State<_AnnotationGuideScene> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (widget.step == 1) {
-        _find<TextButton>('coffee-mode-button-false')?.onPressed?.call();
-      }
-      if ([5, 7, 8].contains(widget.step)) {
+      if ([2].contains(widget.step)) {
         _find<ChoiceChip>('coffee-region-guide-bird')?.onSelected?.call(true);
       }
-      if (widget.step == 3 || widget.step == 4) {
+      if (widget.step == 1) {
         unawaited(pickContributionLabel(_pageContext!).then<void>((_) {}));
       }
     });

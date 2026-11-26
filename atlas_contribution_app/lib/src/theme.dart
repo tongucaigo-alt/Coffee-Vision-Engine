@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'atlas_palette.dart';
+import 'dream_stone_pages.dart';
 
 ThemeData contributionTheme() {
   final colors = ColorScheme.fromSeed(seedColor: atlasCoffee).copyWith(
@@ -113,5 +114,9 @@ class PageBody extends StatelessWidget {
 }
 
 void showNotice(BuildContext context, String message) {
+  if (DreamStoneScope.read(context) != null) {
+    showUmayNotice(context, message);
+    return;
+  }
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }

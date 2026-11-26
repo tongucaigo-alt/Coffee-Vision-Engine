@@ -130,10 +130,12 @@ class CameraPresentationChrome extends StatelessWidget {
                       child: TextButton(
                         key: const Key('coffee-finish-sequence'),
                         onPressed: finishEnabled ? finish : null,
-                        style: TextButton.styleFrom(
-                          backgroundColor: const Color(0xddfbf7ee),
-                          foregroundColor: const Color(0xff4a342a),
-                          minimumSize: const Size(48, 48),
+                        style: presentation.controlStyle.merge(
+                          TextButton.styleFrom(
+                            backgroundColor: const Color(0xddfbf7ee),
+                            foregroundColor: const Color(0xff4a342a),
+                            minimumSize: const Size(48, 48),
+                          ),
                         ),
                         child: const Text(
                           'Çekimi bitir',
@@ -268,12 +270,14 @@ class CameraPresentationChrome extends StatelessWidget {
     child: OutlinedButton(
       key: const Key('coffee-camera-auto-switch'),
       onPressed: () => onAutoChanged(!autoEnabled),
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        foregroundColor: theme.foreground,
-        backgroundColor: theme.background.withValues(alpha: .70),
-        side: BorderSide(color: theme.mutedForeground.withValues(alpha: .45)),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      style: presentation.controlStyle.merge(
+        OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: theme.foreground,
+          backgroundColor: theme.background.withValues(alpha: .70),
+          side: BorderSide(color: theme.mutedForeground.withValues(alpha: .45)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        ),
       ),
       child: Text(
         'Otomatik · ${autoEnabled ? 'Açık' : 'Kapalı'}',
@@ -287,10 +291,12 @@ class CameraPresentationChrome extends StatelessWidget {
       IconButton(
         tooltip: label,
         onPressed: callback,
-        style: IconButton.styleFrom(
-          foregroundColor: theme.foreground,
-          backgroundColor: theme.background.withValues(alpha: .55),
-          minimumSize: const Size(48, 48),
+        style: presentation.controlStyle.merge(
+          IconButton.styleFrom(
+            foregroundColor: theme.foreground,
+            backgroundColor: theme.background.withValues(alpha: .55),
+            minimumSize: const Size(48, 48),
+          ),
         ),
         icon: Icon(icon),
       );

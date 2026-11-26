@@ -1,3 +1,4 @@
+import '../atlas_page_layout.dart';
 import '../umay_guide_catalog.dart';
 import '../umay_guide_scope.dart';
 import 'dart:io';
@@ -14,16 +15,22 @@ import '../photo_view.dart';
 import '../mvp/review_controller.dart';
 import '../mvp/review_models.dart';
 import 'ai_client.dart';
+import 'coffee_cloud.dart';
+import '../dream_stone_pages.dart';
+import '../dream_stone_wallet.dart';
 import 'ai_contract.dart';
 import 'ai_runtime.dart';
 import 'ai_bundled.dart';
 import 'play_access_page.dart';
 import 'narrative.dart';
+import '../reading_note.dart';
+import '../reading_speech.dart';
 import 'fortune_personalization.dart';
 import 'fortune_memory.dart';
 import 'reading_identity.dart';
 import 'content_reporting.dart';
 import '../fortune_progress.dart';
+import '../fortune_preparation.dart';
 import '../opencv_traces.dart';
 import '../trace_overlay.dart';
 
@@ -74,7 +81,7 @@ class _AiLabPageState extends State<AiLabPage> {
     var lastUrl = old?.url ?? '';
     final id = old?.id ?? const Uuid().v4();
     if (!mounted) return;
-    await showDialog<void>(
+    await showAtlasDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
@@ -294,7 +301,7 @@ class _AiLabPageState extends State<AiLabPage> {
           child: _buildConnections(context),
         );
 
-  Widget _buildConnections(BuildContext context) => Scaffold(
+  Widget _buildConnections(BuildContext context) => atlasScaffold(
     appBar: AppBar(title: const Text('AI Laboratuvarı · Test')),
     body: ListView(
       key: const ValueKey('connection-list'),
@@ -350,6 +357,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
   List<AiProfile> _profiles = [];
   List<Map<String, dynamic>> _results = [];
   String? _first, _second, _message;
+  bool _generationPaused = false;
   Set<String> _stars = {};
   String _focus = 'general';
   bool _busy = false, _compare = false, _showScan = false;
@@ -439,7 +447,9 @@ class _AiFortunePageState extends State<AiFortunePage> {
   Future<void> _load() async {
     try {
       final snapshot = await widget.runtime.store.readingSnapshot(session.id);
-      final profiles = snapshot.profiles;
+      final profiles = CoffeeCloud.mobile
+          ? [CoffeeCloud.mobileProfile]
+          : snapshot.profiles;
       final focus = snapshot.focus;
       final stars = snapshot.stars;
       final results = snapshot.results;
@@ -488,7 +498,14 @@ class _AiFortunePageState extends State<AiFortunePage> {
             widget.runtime.preparation.stageDurations,
           )
           .catchError((Object _) {});
-      if (mounted) setState(() => _message = _error(e));
+      if (mounted) {
+        setState(() {
+          _message = _error(e);
+          if (atlasGenerationPauseMessages.containsKey(diagnostic.code)) {
+            _generationPaused = true;
+          }
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -499,6 +516,13 @@ class _AiFortunePageState extends State<AiFortunePage> {
         widget.runtime.preparation.finish();
       }
     }
+  }
+
+  Future<void> _checkServerAvailability() async {
+    final profile = _profiles.firstWhere((p) => p.id == _first);
+    final client = widget.runtime.shortFortuneClient ?? widget.runtime.client;
+    await client.models(profile, await widget.runtime.key(profile));
+    if (mounted) setState(() => _generationPaused = false);
   }
 
   Future<bool> _checkPhotos({bool retry = false}) async {
@@ -528,23 +552,26 @@ class _AiFortunePageState extends State<AiFortunePage> {
         next = next.next(sameSample: true);
       }
       if (!next.sameSampleDeclared && mounted) {
-        final same = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Aynı fincan mı?'),
-            content: const Text(
-              'Fotoğraflar aynı fincana ve varsa ona ait tabağa mı ait?',
+        final same = await FortunePreparationHost.presentInput(
+          context,
+          () => showAtlasDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Aynı fincan mı?'),
+              content: const Text(
+                'Fotoğraflar aynı fincana ve varsa ona ait tabağa mı ait?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Geri dön'),
+                ),
+                AtlasPrimaryButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Evet, devam et'),
+                ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Geri dön'),
-              ),
-              AtlasPrimaryButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Evet, devam et'),
-              ),
-            ],
           ),
         );
         if (same != true) return false;
@@ -640,6 +667,12 @@ class _AiFortunePageState extends State<AiFortunePage> {
       }
     }
 
+    if (CoffeeCloud.mobile) {
+      await CoffeeCloud.restore(
+        widget.runtime.store,
+        unfinishedSession: session.id,
+      );
+    }
     await measure('readingLoad', _load);
     // Simple reading actions reuse the saved answer. Explicit laboratory A/B
     // comparisons remain available and do not count the same request twice.
@@ -660,6 +693,20 @@ class _AiFortunePageState extends State<AiFortunePage> {
       return;
     }
     _photoFailure = null;
+    ReadingAccess? access;
+    if (CoffeeCloud.enabled) {
+      if (!mounted) return;
+      access = await checkReadingAccess(
+        context,
+        DreamStoneScope.read(context),
+        StoneReading.coffee,
+        confirm: true,
+      );
+      if (!mounted || access == null) {
+        presentation.finish();
+        return;
+      }
+    }
     if (_generationCancelled ||
         (presentation.active && presentation.cancelled)) {
       throw const AiFailure('İşlem durduruldu; kaydın korunuyor.');
@@ -814,9 +861,24 @@ class _AiFortunePageState extends State<AiFortunePage> {
     checkCancelled();
     if (!mounted) return;
     final snapshot = session;
+    final cloud = selected.length == 1 && CoffeeCloud.uses(selected.first);
+    final guest = cloud
+        ? (await CoffeeCloud.client()).auth.currentUser!.id
+        : null;
+    final pending = cloud
+        ? _results
+              .where(
+                (r) =>
+                    r['cloudOwner'] == guest &&
+                    r['readingRequestKey'] == readingKey &&
+                    r['state'] == 'interrupted',
+              )
+              .firstOrNull
+        : null;
     final result = <String, dynamic>{
       'version': 1,
-      'id': const Uuid().v4(),
+      'id': pending?['id'] ?? const Uuid().v4(),
+      if (cloud) 'cloudOwner': guest,
       'sessionId': session.id,
       'groupId': session.groupId,
       'sourceFingerprint': preparationSourceFingerprint(session),
@@ -832,7 +894,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
       'vote': null,
     };
     checkCancelled();
-    _cancel = AiCancellation();
+    _cancel = AiCancellation(stoneApproved: access == ReadingAccess.stone);
     await widget.runtime.store.saveResult(result);
     final generationBudget = AiGenerationBudget();
     try {
@@ -846,8 +908,9 @@ class _AiFortunePageState extends State<AiFortunePage> {
           await widget.runtime.key(p),
           contextData,
           cancellation: _cancel!,
+          requestId: cloud ? result['id'] as String : null,
           budget: generationBudget,
-          maxAttempts: selected.length == 2 ? 1 : 2,
+          maxAttempts: selected.length == 2 || CoffeeCloud.isMobile(p) ? 1 : 2,
           beforeRequest: () async {
             checkCancelled();
             if (await widget.runtime.store.readingFocus(session.id) != focus ||
@@ -928,6 +991,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
       }
       answers.shuffle(Random.secure());
       result['state'] = 'completed';
+      result['notePromptSeen'] = false;
       result['diagnostics'] = {
         'code': 'completed',
         'stageMs': {...presentation.stageDurations, ...stages},
@@ -1000,7 +1064,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
             widget.runtime.preparation.cancel();
           }
         },
-        child: Scaffold(
+        child: atlasScaffold(
           appBar: AppBar(
             toolbarHeight: widget.simple
                 ? 56 *
@@ -1129,7 +1193,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
                                           : 4,
                                     ),
                                     child: InkWell(
-                                      onTap: () => showDialog<void>(
+                                      onTap: () => showAtlasDialog<void>(
                                         context: context,
                                         builder: (ctx) => Dialog(
                                           child: Padding(
@@ -1202,7 +1266,14 @@ class _AiFortunePageState extends State<AiFortunePage> {
                     ],
                     if (widget.simple && hasAnswers) ..._fortuneWidgets(),
                     if (widget.simple) ...[
-                      if (!currentComplete)
+                      if (!currentComplete && _generationPaused)
+                        AtlasPrimaryButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _act(_checkServerAvailability),
+                          child: const Text('Sunucu durumunu kontrol et'),
+                        )
+                      else if (!currentComplete)
                         AtlasPrimaryButton(
                           onPressed: _busy
                               ? null
@@ -1511,6 +1582,7 @@ class _AiFortunePageState extends State<AiFortunePage> {
             (p) => (p['userObservations'] as List).isNotEmpty,
           ),
         ),
+        ReadingSpeechButton(result['answers'][i]['text'] as String),
         ContentReportButton(
           runtime: widget.runtime,
           sessionId: session.id,
@@ -1546,6 +1618,35 @@ class _AiFortunePageState extends State<AiFortunePage> {
           ],
         ),
       if (result['vote'] != null) Text('Tercihin: ${result['vote']}'),
+      if (result['state'] == 'completed')
+        ReadingNote(
+          key: ValueKey('fortune-note-${result['id']}'),
+          note: result['personalNote'] as String? ?? '',
+          promptPending: result['notePromptSeen'] == false,
+          onPromptSeen: () =>
+              widget.runtime.store.markNotePromptSeen(result['id'] as String),
+          save: (text) =>
+              widget.runtime.store.saveNote(result['id'] as String, text),
+          onSaved: _load,
+          manageStars: () => manageNoteStars(
+            context,
+            load: () async {
+              final data = await widget.runtime.store.read();
+              final ids = Set<String>.from(
+                data['starredResultIds'] as List? ?? [],
+              );
+              return [
+                for (final row in (data['results'] as List).cast<Map>())
+                  if (ids.contains(row['id']))
+                    (
+                      id: row['id'] as String,
+                      label: 'Kahve · ${row['createdAtUtc'] ?? ''}',
+                    ),
+              ];
+            },
+            remove: (id) => widget.runtime.store.setStarred(id, false),
+          ),
+        ),
     ],
   ];
 }

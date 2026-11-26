@@ -1,3 +1,4 @@
+import '../atlas_page_layout.dart';
 import '../umay_guide_catalog.dart';
 import '../umay_guide_scope.dart';
 import 'package:flutter/material.dart';
@@ -115,7 +116,7 @@ class _PlayAccessPageState extends State<PlayAccessPage> {
     child: _buildAccess(context),
   );
 
-  Widget _buildAccess(BuildContext context) => Scaffold(
+  Widget _buildAccess(BuildContext context) => atlasScaffold(
     appBar: AppBar(title: const Text('Atlas Test Bağlantısı')),
     body: ListView(
       padding: const EdgeInsets.all(20),

@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'package:flutter/material.dart';
 import 'umay_guide_scope.dart';
 import 'umay_guide_catalog.dart';
@@ -111,7 +112,7 @@ class _PrivacySupportPageState extends State<PrivacySupportPage> {
     final uri = widget.support
         ? config.contact
         : config.https(config.privacyUrl);
-    return Scaffold(
+    return atlasScaffold(
       appBar: AppBar(
         title: Text(widget.support ? 'Destek' : 'Gizlilik Politikası'),
       ),

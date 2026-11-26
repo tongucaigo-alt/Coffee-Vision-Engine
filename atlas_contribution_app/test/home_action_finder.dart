@@ -9,3 +9,7 @@ Finder homeAction(String label) => find.descendant(
   ),
   matching: find.byType(TextButton),
 );
+
+Finder mainDestination(String label) => find.byWidgetPredicate(
+  (w) => w is NavigationDestination && w.label == label,
+);

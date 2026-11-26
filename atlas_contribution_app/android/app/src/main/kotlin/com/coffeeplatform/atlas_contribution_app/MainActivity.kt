@@ -11,7 +11,14 @@ class MainActivity : FlutterActivity() {
     private var imageScreen: java.io.Closeable? = null
     private var traces: OpenCvTraceChannel? = null
     private var suitability: PhotoSuitabilityChannel? = null
+    private var readingSpeech: ReadingSpeechChannel? = null
+    override fun onPause() {
+        readingSpeech?.stop()
+        super.onPause()
+    }
     override fun onDestroy() {
+        readingSpeech?.close()
+        readingSpeech = null
         introAudio?.close()
         introAudio = null
         traces?.close()
@@ -24,6 +31,7 @@ class MainActivity : FlutterActivity() {
     }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        readingSpeech = ReadingSpeechChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "atlas.app/links").setMethodCallHandler { call, result ->
             if (call.method != "open") { result.notImplemented(); return@setMethodCallHandler }
             val uri = call.argument<String>("url")?.let(Uri::parse)

@@ -468,7 +468,9 @@ extension _PhotoSetFlow on _ContributionHomeState {
       ),
       tools: tools.isEmpty ? const SizedBox.shrink() : tools.first,
       footer: Padding(
-        padding: const EdgeInsets.only(top: 8, bottom: 8),
+        padding: EdgeInsets.symmetric(
+          vertical: MediaQuery.textScalerOf(context).scale(14) > 19 ? 8 : 4,
+        ),
         child: _atlasFlowActions(),
       ),
     );
@@ -485,7 +487,7 @@ extension _PhotoSetFlow on _ContributionHomeState {
     if (suitabilityAccepted(value, photo)) return const SizedBox.shrink();
     final failure = PhotoSuitabilityFailure(photo, value);
     final message = '${photo.title}: ${failure.message}';
-    return Row(
+    final notice = Row(
       children: [
         Expanded(
           child: Tooltip(
@@ -513,6 +515,11 @@ extension _PhotoSetFlow on _ContributionHomeState {
           ),
       ],
     );
+    return failure.retryable ? notice : UmayValidationNotice(
+      identity: '${suitabilityIdentity(photo)}:${failure.message}',
+      message: message,
+      child: notice,
+    );
   }
 
   Widget _photoSetDraft() {
@@ -523,10 +530,13 @@ extension _PhotoSetFlow on _ContributionHomeState {
       draft.photos.isEmpty ? 0 : draft.photos.length - 1,
     );
     final p = draft.photos.isEmpty ? null : draft.photos[index];
+    final rejected =
+        p != null &&
+        _photoChecks[suitabilityIdentity(p)]?['status'] == 'unsuitable';
     final actions = <CoffeeAction>[
       if (p != null) ...[
         CoffeeAction(
-          'Değiştir',
+          rejected ? 'Fotoğrafı değiştir' : 'Değiştir',
           disabled
               ? null
               : () async {
@@ -538,7 +548,7 @@ extension _PhotoSetFlow on _ContributionHomeState {
                     await _capture(p.angle!);
                   }
                 },
-          icon: Icons.refresh,
+          icon: rejected ? null : Icons.refresh,
           key: const ValueKey('coffee-replace-photo'),
           tooltip: p.surface == PhotoSurface.saucer
               ? 'Tabak fotoğrafını değiştir'
@@ -574,7 +584,7 @@ extension _PhotoSetFlow on _ContributionHomeState {
     }
     final tools = <Widget>[
       if (actions.isNotEmpty)
-        CoffeeActionStrip(actions, iconsAbove: true)
+        CoffeeActionStrip(actions, iconsAbove: true, prioritizeFirst: rejected)
       else
         CoffeeActionStrip([
           CoffeeAction(

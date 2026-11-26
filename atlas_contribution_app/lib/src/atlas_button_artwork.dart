@@ -4,6 +4,66 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+class _AlignedLayout extends ThemeExtension<_AlignedLayout> {
+  const _AlignedLayout();
+  @override
+  _AlignedLayout copyWith() => this;
+  @override
+  _AlignedLayout lerp(covariant _AlignedLayout? other, double t) => this;
+}
+
+bool _aligned(BuildContext context) =>
+    Theme.of(context).extension<_AlignedLayout>() != null;
+
+/// Existing routes opt in; the global theme and Moon routes stay unchanged.
+class AtlasAlignedButtons extends StatelessWidget {
+  const AtlasAlignedButtons({
+    required this.child,
+    this.enabled = true,
+    super.key,
+  });
+  final Widget child;
+  final bool enabled;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    ButtonStyle style(ButtonStyle? base, {bool icon = false}) =>
+        (base ?? const ButtonStyle()).copyWith(
+          alignment: Alignment.center,
+          padding: WidgetStatePropertyAll(
+            icon
+                ? const EdgeInsets.fromLTRB(4, 6, 4, 12)
+                : const EdgeInsets.fromLTRB(14, 10, 14, 16),
+          ),
+          minimumSize:
+              base?.minimumSize ?? const WidgetStatePropertyAll(Size(48, 48)),
+        );
+    return Theme(
+      data: !enabled
+          ? theme
+          : theme.copyWith(
+              extensions: [
+                ...theme.extensions.values.where((e) => e is! _AlignedLayout),
+                const _AlignedLayout(),
+              ],
+              filledButtonTheme: FilledButtonThemeData(
+                style: style(theme.filledButtonTheme.style),
+              ),
+              outlinedButtonTheme: OutlinedButtonThemeData(
+                style: style(theme.outlinedButtonTheme.style),
+              ),
+              textButtonTheme: TextButtonThemeData(
+                style: style(theme.textButtonTheme.style),
+              ),
+              iconButtonTheme: IconButtonThemeData(
+                style: style(theme.iconButtonTheme.style, icon: true),
+              ),
+            ),
+      child: child,
+    );
+  }
+}
+
 /// Only presentation changes here. Material retains taps, focus and semantics.
 ThemeData atlasArtworkTheme(ThemeData base) {
   ButtonStyle style(
@@ -145,23 +205,87 @@ class AtlasSelectionFace extends StatelessWidget {
   final bool selected, disabled;
   final Widget child;
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      Positioned.fill(
-        child: IgnorePointer(
-          child: ExcludeSemantics(
-            child: _AtlasButtonArtwork(
-              art: selected ? _primary : _light,
-              skinOnly: true,
-              preserveInsets: true,
-              disabled: disabled,
+  Widget build(BuildContext context) {
+    final face = Stack(
+      alignment: _aligned(context)
+          ? Alignment.center
+          : AlignmentDirectional.topStart,
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: _AtlasButtonArtwork(
+                art: selected ? _primary : _light,
+                skinOnly: true,
+                preserveInsets: true,
+                captionSurface: _aligned(context),
+                disabled: disabled,
+              ),
             ),
           ),
         ),
+        Padding(
+          padding: _aligned(context)
+              ? const EdgeInsets.fromLTRB(12, 10, 12, 16)
+              : const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: child,
+        ),
+      ],
+    );
+    return _aligned(context)
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: face,
+          )
+        : face;
+  }
+}
+
+/// Read-only guide examples use the same faces and caption spacing as controls.
+class AtlasButtonIllustration extends StatelessWidget {
+  const AtlasButtonIllustration({
+    required this.label,
+    required this.icon,
+    this.selected = false,
+    super.key,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? const Color(0xfff6ebd3) : const Color(0xff432d21);
+    return Semantics(
+      label: 'Örnek: $label',
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: AtlasSelectionFace(
+          selected: selected,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'Plus Jakarta Sans',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.4,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 24), child: child),
-    ],
-  );
+    );
+  }
 }
 
 /// Keeps the platform chip's selection, keyboard and accessibility behavior.
@@ -188,7 +312,9 @@ ChoiceChip atlasChoiceChip({
     builder: (context) {
       final ink = selected ? const Color(0xfff6ebd3) : const Color(0xff432d21);
       final content = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: _aligned(context)
+            ? const EdgeInsets.fromLTRB(12, 10, 12, 16)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: DefaultTextStyle.merge(
           style: TextStyle(color: ink),
           child: IconTheme.merge(
@@ -203,7 +329,10 @@ ChoiceChip atlasChoiceChip({
           ),
         ),
       );
-      return Stack(
+      final face = Stack(
+        alignment: _aligned(context)
+            ? Alignment.center
+            : AlignmentDirectional.topStart,
         children: [
           Positioned.fill(
             child: IgnorePointer(
@@ -211,6 +340,7 @@ ChoiceChip atlasChoiceChip({
                 child: _AtlasButtonArtwork(
                   art: selected ? _primary : _light,
                   skinOnly: true,
+                  captionSurface: _aligned(context),
                   disabled: onSelected == null,
                 ),
               ),
@@ -219,6 +349,12 @@ ChoiceChip atlasChoiceChip({
           content,
         ],
       );
+      return _aligned(context)
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: face,
+            )
+          : face;
     },
   ),
 );
@@ -438,6 +574,7 @@ bool _hasProgress(Widget? child) {
 }
 
 bool _liveText(BuildContext context) =>
+    (_aligned(context) && _art(context, const {})?.half == null) ||
     MediaQuery.textScalerOf(context).scale(14) > 14.1 ||
     MediaQuery.boldTextOf(context) ||
     (context.widget is ButtonStyleButton &&
@@ -452,7 +589,25 @@ Widget _foreground(
   Widget? child,
 ) {
   final art = _art(context, states);
-  if (art == null || child == null) return child ?? const SizedBox.shrink();
+  if (child == null) return const SizedBox.shrink();
+  if (_aligned(context) && _liveText(context)) {
+    final button = context.widget;
+    final padding = button is ButtonStyleButton
+        ? button.style?.padding
+              ?.resolve(states)
+              ?.resolve(Directionality.of(context))
+        : null;
+    // Explicit route styles may override the theme's 6/12 face padding.
+    // Correct that offset without changing a button's bounds or hit target.
+    return Transform.translate(
+      offset: Offset(
+        padding == null ? 0 : (padding.right - padding.left) / 2,
+        padding == null ? 0 : -3 - (padding.top - padding.bottom) / 2,
+      ),
+      child: child,
+    );
+  }
+  if (art == null) return child;
   final original = Opacity(
     opacity: 0,
     alwaysIncludeSemantics: true,
@@ -474,41 +629,65 @@ Widget _background(
       (button is ButtonStyleButton &&
           (_selected(button.child) || _ancestorSelected(context)));
   final icon = context.findAncestorWidgetOfExactType<IconButton>();
+  final artwork = _AtlasButtonArtwork(
+    key: ValueKey(
+      'atlas-art:${art?.path ?? (icon != null
+              ? _round
+              : primary
+              ? _primary
+              : _light).path}',
+    ),
+    art: art != null && !_liveText(context)
+        ? art
+        : (icon != null
+              ? (_aligned(context) ? _light : _round)
+              : primary
+              ? _primary
+              : _light),
+    skinOnly: art == null || _liveText(context),
+    bottomAligned:
+        art?.half != null || art?.name.startsWith('kategori_') == true,
+    surfaceHeight: context
+        .findAncestorWidgetOfExactType<AtlasButtonCaption>()
+        ?.surfaceHeight,
+    disabled:
+        states.contains(WidgetState.disabled) && art?.name != 'devam_et_pasif',
+    pressed: states.contains(WidgetState.pressed),
+    captionSurface: _aligned(context) && (art == null || _liveText(context)),
+  );
+  // The photo review and annotation screens share face sizes. Change only the painted
+  // layer so the label, icon, Material target and its position stay fixed.
+  final face = switch (button.key) {
+    const ValueKey('coffee-replace-photo') ||
+    const ValueKey('coffee-remove-photo') ||
+    const ValueKey('coffee-change-region') ||
+    const ValueKey('coffee-remove-region') => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: artwork,
+    ),
+    const ValueKey('coffee-symbol-seen') ||
+    const ValueKey('coffee-skip-photo') => Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.textScalerOf(context).scale(14) > 19 ? 4 : 6,
+        vertical: 1,
+      ),
+      child: artwork,
+    ),
+    const ValueKey('coffee-continue-set') ||
+    const ValueKey('coffee-create-fortune-face') => LayoutBuilder(
+      builder: (_, box) => OverflowBox(
+        minHeight: box.maxHeight + 6,
+        maxHeight: box.maxHeight + 6,
+        child: artwork,
+      ),
+    ),
+    _ => artwork,
+  };
   return Stack(
     fit: StackFit.passthrough,
     children: [
       Positioned.fill(
-        child: IgnorePointer(
-          child: ExcludeSemantics(
-            child: _AtlasButtonArtwork(
-              key: ValueKey(
-                'atlas-art:${art?.path ?? (icon != null
-                        ? _round
-                        : primary
-                        ? _primary
-                        : _light).path}',
-              ),
-              art: art != null && !_liveText(context)
-                  ? art
-                  : (icon != null
-                        ? _round
-                        : primary
-                        ? _primary
-                        : _light),
-              skinOnly: art == null || _liveText(context),
-              bottomAligned:
-                  art?.half != null ||
-                  art?.name.startsWith('kategori_') == true,
-              surfaceHeight: context
-                  .findAncestorWidgetOfExactType<AtlasButtonCaption>()
-                  ?.surfaceHeight,
-              disabled:
-                  states.contains(WidgetState.disabled) &&
-                  art?.name != 'devam_et_pasif',
-              pressed: states.contains(WidgetState.pressed),
-            ),
-          ),
-        ),
+        child: IgnorePointer(child: ExcludeSemantics(child: face)),
       ),
       ?child,
     ],
@@ -593,6 +772,7 @@ class _AtlasButtonArtwork extends StatefulWidget {
     this.pressed = false,
     this.wholeSkin = false,
     this.preserveInsets = false,
+    this.captionSurface = false,
     super.key,
   });
   final _Art art;
@@ -601,7 +781,8 @@ class _AtlasButtonArtwork extends StatefulWidget {
       pressed,
       bottomAligned,
       wholeSkin,
-      preserveInsets;
+      preserveInsets,
+      captionSurface;
   final double? surfaceHeight;
   @override
   State<_AtlasButtonArtwork> createState() => _AtlasButtonArtworkState();
@@ -665,6 +846,7 @@ class _AtlasButtonArtworkState extends State<_AtlasButtonArtwork> {
           widget.surfaceHeight,
           widget.wholeSkin,
           widget.preserveInsets,
+          widget.captionSurface,
         ),
       ),
     ),
@@ -681,10 +863,11 @@ class _ArtPainter extends CustomPainter {
     this.surfaceHeight,
     this.wholeSkin,
     this.preserveInsets,
+    this.captionSurface,
   );
   final ui.Image? image;
   final _Art art;
-  final bool skinOnly, bottomAligned, wholeSkin, preserveInsets;
+  final bool skinOnly, bottomAligned, wholeSkin, preserveInsets, captionSurface;
   final double fontSize;
   final double? surfaceHeight;
   final _paint = Paint()..filterQuality = FilterQuality.high;
@@ -695,6 +878,80 @@ class _ArtPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final image = this.image;
     if (image == null || size.isEmpty) return;
+    if (captionSurface) {
+      canvas.saveLayer(Offset.zero & size, Paint());
+      final facePaint = Paint()
+        ..filterQuality = FilterQuality.medium
+        ..isAntiAlias = false
+        ..blendMode = BlendMode.src;
+      // Fit the visible face, not the transparent PNG gutter, around a caption.
+      // Mirror a blank strip so both joins retain the original rim and shadow.
+      final scale = math.max(.25, (size.height - 18) / art.body.height);
+      final cap = art.name == 'geri'
+          ? 17.0
+          : art.body.left + art.body.height / 2 + 2;
+      final capSize = math.min(
+        6 + (cap - art.body.left) * scale,
+        size.width / 2,
+      );
+      final density = image.width / art.width;
+      final blankEnd = art.name == 'devam_et_aktif'
+          ? 60.0
+          : art.name == 'geri'
+          ? 18.0
+          : 34.0;
+      final sourceY = [0.0, art.body.top, art.body.bottom, art.height];
+      final targetY = [0.0, 6.0, size.height - 12, size.height];
+      void slice(
+        double start,
+        double end,
+        double x,
+        double width, {
+        bool mirror = false,
+      }) {
+        if (width <= 0) return;
+        canvas.save();
+        if (mirror) {
+          canvas.translate(2 * x + width, 0);
+          canvas.scale(-1, 1);
+        }
+        for (var row = 0; row < 3; row++) {
+          canvas.drawImageRect(
+            image,
+            Rect.fromLTRB(
+              start * density,
+              sourceY[row] * density,
+              end * density,
+              sourceY[row + 1] * density,
+            ),
+            Rect.fromLTRB(
+              x,
+              targetY[row],
+              x + width,
+              targetY[row + 1],
+            ).inflate(.3),
+            facePaint,
+          );
+        }
+        canvas.restore();
+      }
+
+      final middle = size.width / 2 - capSize;
+      // Compress the complete transparent gutters and shadow into their reserved
+      // space instead of cropping them when a large caption makes a taller face.
+      slice(0, art.body.left, 0, 6);
+      slice(art.body.left, cap, 6, capSize - 6);
+      if (middle < 4) {
+        slice(cap, cap + 1, capSize, middle * 2);
+      } else {
+        slice(cap, blankEnd, capSize, middle);
+        slice(cap, blankEnd, size.width / 2, middle, mirror: true);
+      }
+      slice(art.width - cap, art.body.right, size.width - capSize, capSize - 6);
+      slice(art.body.right, art.width, size.width - 6, 6);
+      canvas.restore();
+      return;
+    }
     if (preserveInsets) {
       // Scale the full cap and shadow vertically as one image; only the blank
       // horizontal centre stretches. The original rounded ends remain intact.
@@ -899,5 +1156,74 @@ class _ArtPainter extends CustomPainter {
       old.fontSize != fontSize ||
       old.surfaceHeight != surfaceHeight ||
       old.wholeSkin != wholeSkin ||
-      old.preserveInsets != preserveInsets;
+      old.preserveInsets != preserveInsets ||
+      old.captionSurface != captionSurface;
+}
+
+/// One cream capsule and a dark inset half, using the original blank surfaces.
+class AtlasJoinedSelector extends StatelessWidget {
+  const AtlasJoinedSelector({
+    required this.selectedIndex,
+    required this.child,
+    super.key,
+  });
+  final int selectedIndex;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final width = math.min(
+        box.maxWidth,
+        216.0 * (MediaQuery.textScalerOf(context).scale(13) / 13).clamp(1, 1.6),
+      );
+      final height = math.max(
+        58.0,
+        MediaQuery.textScalerOf(context).scale(13) * 1.5 + 26,
+      );
+      return Center(
+        heightFactor: 1,
+        child: SizedBox(
+          width: width,
+          key: const ValueKey('atlas-joined-face'),
+          height: height,
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: _AtlasButtonArtwork(
+                      art: _light,
+                      captionSurface: true,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 1 + selectedIndex * (width - 12) / 2,
+                top: 1,
+                width: (width - 12) / 2 + 10,
+                height: height - 2,
+                child: const IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: _AtlasButtonArtwork(
+                      art: _primary,
+                      captionSurface: true,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: Center(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: AtlasOriginalButtons(child: child),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

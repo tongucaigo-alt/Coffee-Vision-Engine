@@ -1,3 +1,4 @@
+import 'home_action_finder.dart';
 import 'package:atlas_contribution_app/src/fortune_progress.dart';
 import 'dart:convert';
 import 'package:atlas_contribution_app/src/contribution_home.dart';
@@ -135,8 +136,8 @@ void main() {
     }
 
     await settleIo();
-    await tester.ensureVisible(find.text('Kayıtlarım').first);
-    await tester.runAsync(() => tester.tap(find.text('Kayıtlarım').first));
+    await tester.ensureVisible(mainDestination('Kayıtlarım'));
+    await tester.runAsync(() => tester.tap(mainDestination('Kayıtlarım')));
     await settleIo();
     await tester.runAsync(
       () => tester.tap(find.textContaining('Fincanın Hikâyesi').first),

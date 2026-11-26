@@ -1,14 +1,20 @@
 import '../fortune_progress.dart';
 import 'narrative.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'dart:io';
 import 'package:uuid/uuid.dart';
 import 'ai_contract.dart';
 import 'ai_transport.dart';
+import 'coffee_cloud.dart';
+import '../coffee_push.dart';
 import 'ai_bundled.dart';
 import 'fortune_personalization.dart';
 
 class AiCancellation {
+  AiCancellation({this.stoneApproved = false});
+  final bool stoneApproved;
   bool cancelled = false;
   Future<void> Function()? remoteCancel;
   Future<void> cancel() async {
@@ -131,9 +137,15 @@ class AiClient {
         profile,
         method,
         suffix,
-        key,
+        CoffeeCloud.isMobile(profile) ? await CoffeeCloud.accessToken() : key,
         body: body,
-        headers: headers ?? const {},
+        headers: {
+          ...?headers,
+          if (!CoffeeCloud.isMobile(profile) &&
+              CoffeeCloud.uses(profile) &&
+              suffix.startsWith('/api/ai/v1/jobs'))
+            'X-Atlas-Guest': await CoffeeCloud.accessToken(),
+        },
         timeout: timeout,
         onClient: cancellation == null
             ? null
@@ -179,14 +191,26 @@ class AiClient {
     AiProfile p,
     String key, {
     String? contextVersion,
+    String? requestId,
   }) async {
     final data = await _request(
       p,
       'GET',
       p.provider == AiProvider.atlas ? '/api/ai/v1/capabilities' : '/models',
       key,
+      headers: {
+        if (CoffeeCloud.isMobile(p) && requestId != null)
+          'Idempotency-Key': requestId,
+      },
     );
     if (p.provider == AiProvider.atlas) {
+      if (data['available'] != true) {
+        final reason = data['unavailableReason'];
+        final code = atlasGenerationPauseMessages.containsKey(reason)
+            ? reason as String
+            : 'gateway_unavailable';
+        throw AiFailure(atlasGenerationPauseMessages[code]!, code: code);
+      }
       if ([
             'atlas-fortune-context-v2',
             personalizedContextVersion,
@@ -195,7 +219,8 @@ class AiClient {
           ].contains(contextVersion) &&
           (data['contextVersions'] is! List ||
               !(data['contextVersions'] as List).contains(contextVersion) ||
-              data['clientRepetitionRepair'] != true)) {
+              (!CoffeeCloud.isMobile(p) &&
+                  data['clientRepetitionRepair'] != true))) {
         throw const AiFailure(
           'Sunucu yeni fal bağlamını desteklemiyor. Atlas servisini güncelle.',
         );
@@ -207,11 +232,6 @@ class AiClient {
           capabilities['promptVersion'] != prompt.version) {
         throw const AiFailure(
           'Uygulama ve sunucu prompt sürümleri eşleşmiyor.',
-        );
-      }
-      if (data['available'] != true) {
-        throw const AiFailure(
-          'Sunucu üretimi duraklattı. Bilgisayarda LM Studio durumunu kontrol et.',
         );
       }
       return (data['models'] as List).cast<String>();
@@ -250,7 +270,12 @@ class AiClient {
     final repetitionTexts = prompt.repetitionReferences(input, previousTexts);
     cancellation.check();
     if (p.provider == AiProvider.atlas) {
-      await models(p, key, contextVersion: input['version'] as String);
+      await models(
+        p,
+        key,
+        contextVersion: input['version'] as String,
+        requestId: requestId,
+      );
       cancellation.check();
       await beforeRequest?.call();
       cancellation.check();
@@ -259,6 +284,11 @@ class AiClient {
         'context': input,
         'modelAlias': p.model,
         'promptVersion': prompt.version,
+        if (CoffeeCloud.isMobile(p))
+          'repeatHashes': [
+            for (final marker in repetitionMarkers(repetitionTexts))
+              sha256.convert(utf8.encode(marker)).toString(),
+          ],
         'generationLimits': {
           'maxAttempts': attemptLimit,
           'maxDurationMs': sharedBudget.remainingMilliseconds,
@@ -271,7 +301,13 @@ class AiClient {
         '/api/ai/v1/jobs',
         key,
         body: request,
-        headers: {'Idempotency-Key': id},
+        headers: {
+          'Idempotency-Key': id,
+          if (CoffeeCloud.isMobile(p))
+            'X-Atlas-Device': ?await CoffeePush.deviceForReading(),
+          if (CoffeeCloud.uses(p) && cancellation.stoneApproved)
+            'X-Atlas-Stone': '1',
+        },
       );
       final jobId = job['jobId'] as String;
       cancellation.remoteCancel = () async {
@@ -354,13 +390,18 @@ class AiClient {
             throw const AiFailure('Geçersiz üretim deneme bilgisi.');
           }
           sharedBudget.releaseAttempts(attemptLimit - actualAttempts);
+          result['jobId'] = jobId;
           return result;
         }
         if (['failed', 'cancelled'].contains(status['state'])) {
           final diagnostics = safeAiDiagnostics(status['diagnostics']);
+          final code = atlasGenerationPauseMessages.containsKey(status['error'])
+              ? status['error'] as String
+              : diagnostics['code'] as String? ?? 'ai_failure';
           throw AiFailure(
-            'Fal tamamlanamadı veya iptal edildi. Kayıtların korunuyor.',
-            code: diagnostics['code'] as String? ?? 'ai_failure',
+            atlasGenerationPauseMessages[code] ??
+                'Fal tamamlanamadı veya iptal edildi. Kayıtların korunuyor.',
+            code: code,
             stage: diagnostics['stage'] as String? ?? 'generation',
             reason: diagnostics['reason'] as String?,
             attempts: diagnostics['attempts'] as int? ?? 0,

@@ -1,3 +1,4 @@
+import 'coffee_action_finder.dart';
 import 'home_action_finder.dart';
 import 'suitability_fixture.dart';
 import 'dart:io';
@@ -654,6 +655,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await revealCoffeeAction(tester, 'İşaretler');
       final footer = tester.getRect(find.byTooltip('İşaretleri Gözden Geçir'));
       expect(footer.top, greaterThan(250));
       final decisions = store.current!.photos.map((p) => p.decision).toList();

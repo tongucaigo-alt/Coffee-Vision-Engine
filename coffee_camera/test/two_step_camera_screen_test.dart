@@ -62,6 +62,11 @@ void main() {
         final service = _FakeCameraService([file!.path]);
         CameraCaptureResult? approved;
         final presentation = CoffeeCameraPresentation(
+          controlStyle: const ButtonStyle(
+            foregroundColor: WidgetStatePropertyAll(Colors.brown),
+            backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+            side: WidgetStatePropertyAll(BorderSide.none),
+          ),
           backgroundImage: MemoryImage(Uint8List.fromList(_onePixelPng)),
           title: saucer ? 'Tabak Fotoğrafı' : 'Fincanını Tara',
           stepLabel: saucer ? 'İsteğe bağlı' : 'Serbest açı · 1/3',
@@ -114,6 +119,23 @@ void main() {
             find.byKey(const Key('coffee-camera-auto-switch')),
             findsNothing,
           );
+        }
+        final controlStyles = [
+          for (final button in tester.widgetList<IconButton>(
+            find.byType(IconButton),
+          ))
+            button.style!,
+          if (!saucer)
+            tester
+                .widget<OutlinedButton>(
+                  find.byKey(const Key('coffee-camera-auto-switch')),
+                )
+                .style!,
+        ];
+        for (final style in controlStyles) {
+          expect(style.backgroundColor?.resolve({}), Colors.transparent);
+          expect(style.side?.resolve({}), BorderSide.none);
+          expect(style.foregroundColor?.resolve({}), Colors.brown);
         }
         await tester.tap(find.byKey(const Key('coffee-camera-shutter')));
         await tester.runAsync(

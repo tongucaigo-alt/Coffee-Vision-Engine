@@ -21,7 +21,30 @@ import 'suitability_fixture.dart';
 class FocusClient extends AiClient {
   FocusClient(super.prompt);
   final topics = <String>[];
+  bool paused = false;
+  int statusChecks = 0;
   Future<void> Function()? beforeReply;
+  void _requireOpen() {
+    if (paused) {
+      throw AiFailure(
+        atlasGenerationPauseMessages['test_budget_exhausted']!,
+        code: 'test_budget_exhausted',
+      );
+    }
+  }
+
+  @override
+  Future<List<String>> models(
+    AiProfile p,
+    String key, {
+    String? contextVersion,
+    String? requestId,
+  }) async {
+    statusChecks++;
+    _requireOpen();
+    return [p.model];
+  }
+
   @override
   Future<Map<String, dynamic>> generate(
     AiProfile p,
@@ -37,6 +60,7 @@ class FocusClient extends AiClient {
     AiGenerationBudget? budget,
     int maxAttempts = 2,
   }) async {
+    _requireOpen();
     await beforeRequest?.call();
     cancellation.check();
     topics.add(context['readingFocus'] as String);
@@ -55,9 +79,13 @@ class FocusClient extends AiClient {
 }
 
 void main() {
-  for (final oldFocus in ['general', 'love']) {
+  for (final (oldFocus, startsPaused) in const [
+    ('general', false),
+    ('love', false),
+    ('general', true),
+  ]) {
     testWidgets(
-      'completed starred $oldFocus survives topic change, explicit generation and reopening',
+      'completed starred $oldFocus survives topic change, explicit generation and reopening (paused: $startsPaused)',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1;
@@ -212,6 +240,25 @@ void main() {
           reason: 'Reading after a topic change must not generate.',
         );
         expect(find.text('Önceki kayda ait fal'), findsOneWidget);
+        if (startsPaused) {
+          client.paused = true;
+          await tester.ensureVisible(find.text('Fal Oluştur'));
+          await tester.runAsync(() => tester.tap(find.text('Fal Oluştur')));
+          await settleIo();
+          expect(find.text('Yeniden Dene'), findsNothing);
+          final check = find.text('Sunucu durumunu kontrol et');
+          await tester.ensureVisible(check);
+          await tester.runAsync(() => tester.tap(check));
+          await settleIo();
+          expect(check, findsOneWidget);
+          expect(client.topics, isEmpty);
+          client.paused = false;
+          await tester.runAsync(() => tester.tap(check));
+          await settleIo();
+          expect(client.statusChecks, 2);
+          expect(client.topics, isEmpty);
+          expect(check, findsNothing);
+        }
         await tester.ensureVisible(find.text('Fal Oluştur'));
         await tester.runAsync(() => tester.tap(find.text('Fal Oluştur')));
         await settleIo();
@@ -222,7 +269,9 @@ void main() {
             rows.singleWhere((r) => r['id'] == 'legacy-result'),
             oldResult,
           );
-          final current = rows.singleWhere((r) => r['id'] != 'legacy-result');
+          final current = rows.singleWhere(
+            (r) => r['id'] != 'legacy-result' && r['state'] == 'completed',
+          );
           expect(current['state'], 'completed');
           expect(current['sourceFingerprint'], fingerprint);
           expect(

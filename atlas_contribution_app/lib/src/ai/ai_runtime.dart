@@ -14,6 +14,7 @@ import 'ai_bridge.dart';
 import 'ai_client.dart';
 import 'ai_contract.dart';
 import 'ai_store.dart';
+import 'coffee_cloud.dart';
 import 'ai_bundled.dart';
 import 'local_performance_probe.dart';
 import '../user_profile_store.dart';
@@ -62,6 +63,15 @@ class AiRuntime {
       Directory('${source.directory.parent.path}/ai-local'),
     );
     await store.recoverInterruptedResults();
+    if (CoffeeCloud.enabled) {
+      try {
+        await CoffeeCloud.restore(store);
+      } catch (_) {
+        debugPrint(
+          'Atlas coffee archive unavailable; local history is available.',
+        );
+      }
+    }
     if (bundledKimiEnabled) {
       await store.change((data) {
         final profiles = data['profiles'] as List;
@@ -93,7 +103,9 @@ class AiRuntime {
               await rootBundle.loadString('assets/fortune-prompt-v1.json'),
             ),
           ),
-      client == null && aiLabEnabled && shortFortuneTestEnabled
+      client == null &&
+              (aiLabEnabled || CoffeeCloud.mobile) &&
+              shortFortuneTestEnabled
           ? AiClient(
               FortunePrompt(
                 await rootBundle.loadString('assets/fortune-prompt-short.json'),
@@ -104,6 +116,28 @@ class AiRuntime {
       traces,
     );
     // Publish the cross-store callback only after all initialization succeeded.
+    if (kDebugMode &&
+        aiLabEnabled &&
+        const bool.fromEnvironment('ATLAS_USB_COFFEE_TEST')) {
+      final setup = File('${source.directory.parent.path}/atlas-usb-access');
+      if (await setup.exists()) {
+        final token = (await setup.readAsString()).trim();
+        if (!RegExp(r'^[A-Za-z0-9_-]{32,128}$').hasMatch(token)) {
+          throw const FormatException('Geçersiz Atlas test erişimi.');
+        }
+        await runtime.saveProfile(
+          const AiProfile(
+            id: 'atlas-usb',
+            name: 'Atlas',
+            url: 'http://127.0.0.1:8787',
+            model: 'atlas',
+            provider: AiProvider.atlas,
+          ),
+          token,
+        );
+        await setup.delete();
+      }
+    }
     source.onDeleteRoot = (root) async {
       await traces.deleteOwner(bridge.sessionId(root));
       await bridge.deleteRoot(root);
@@ -180,7 +214,9 @@ class AiRuntime {
     return !(await store.pendingReports()).any((r) => r['id'] == id);
   }
 
-  Future<String> key(AiProfile p) async => isBundledProfile(p)
+  Future<String> key(AiProfile p) async => CoffeeCloud.isMobile(p)
+      ? await CoffeeCloud.accessToken()
+      : isBundledProfile(p)
       ? bundledCredential(p)
       : readKey != null
       ? await readKey!(p)
@@ -189,7 +225,8 @@ class AiRuntime {
     if (isBundledProfile(p)) {
       throw const AiFailure('Hazır test bağlantısı değiştirilemez.');
     }
-    if (playTestEnabled && p.provider != AiProvider.atlas) {
+    if ((playTestEnabled && p.provider != AiProvider.atlas) ||
+        (CoffeeCloud.enabled && !CoffeeCloud.uses(p))) {
       throw const AiFailure('Bu sürüm Atlas test bağlantısını kullanır.');
     }
     validateAiUrl(p.url);

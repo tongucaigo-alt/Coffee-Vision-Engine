@@ -90,6 +90,14 @@ List<String> _sentences(String text) => text
     .where((s) => s.split(' ').length >= 8)
     .toList();
 
+Set<String> repetitionMarkers(Iterable<String> texts) => {
+  for (final text in texts) ...[
+    if (_normalize(text).split(' ').length >= 10)
+      'open:' + _normalize(text).split(' ').take(10).join(' '),
+    for (final line in _sentences(text)) 'line:' + line,
+  ],
+};
+
 /// Only a generic reason crosses the provider boundary, never previous stories.
 String? narrativeRepetition(String text, Iterable<String> previous) {
   final sentences = _sentences(text);

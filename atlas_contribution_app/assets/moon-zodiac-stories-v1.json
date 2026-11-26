@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "pairs": {
+    "aries:aries": {
+      "relationship": "İki Koç aynı anda kapıyı açıp birbirine yol verirken kahkahaya boğulur. Akşam yemeğini ikisi de yönetmek ister; biriniz sosu, diğeriniz sofrayı üstlensin. Son lokmayı paylaşmak küçük bir zaferden daha tatlı gelir.",
+      "friendship": "İki Koç bisiklet turuna çıkar, ilk yokuşta kimin önde gideceği tartışılır. Yorulunca aynı çeşmenin başında susarlar. Bugün yarış yerine yol üstündeki simitçiyi birlikte bulmayı deneyin."
+    },
+    "aries:taurus": {
+      "relationship": "Koç yeni açılan lokantaya hemen gitmek ister; Boğa sevdiği masayı bırakmaya yanaşmaz. Koç menüde Boğa'nın sevdiği çorbayı bulunca itiraz yumuşar. Bu akşam yeni yerde bildik bir tat paylaşın.",
+      "friendship": "Koç pazarı hızla gezmek isterken Boğa her tezgahta domates seçer. Eve vardıklarında torbanın yarısı kahvaltılık çıkar. Birlikte menemen yapın; aceleyi ekmek kuyruğunda bırakabilirsiniz."
+    },
+    "aries:gemini": {
+      "relationship": "Koç bir konser bileti alır, İkizler grubun bütün şarkılarını anlatmaya başlar. Koç nakarata geçmek isterken sohbet uzar. Yolda birbirinize birer şarkı açıp gerisini konser çıkışına saklayın.",
+      "friendship": "Koç kutu oyununu kurar, İkizler kurallara komik bir ek yapar. İlk itirazdan sonra herkes o kuralla oynamaya başlar. Birlikte kendi oyununuzu uydurun; talimatı bir peçeteye sığdırmaya çalışın."
+    },
+    "aries:cancer": {
+      "relationship": "Koç kapıda “Hadi çıkalım” der; Yengeç çantaya iki sandviç sıkıştırır. Aceleyle unutulan örtüye biraz söylenirler, sonra bankta yan yana yer açarlar. Bugün kısa bir sahil yürüyüşü yeter.",
+      "friendship": "Koç piknik ekibini toplar, Yengeç kimin çayını nasıl içtiğini hatırlar. Top oyunu sofraya fazla yaklaşınca küçük bir itiraz yükselir. Birlikte çaydanlığı kurtarıp maça mola verirler."
+    },
+    "aries:leo": {
+      "relationship": "Koç mutfakta cesur bir tarif dener; Aslan tadım için küçük bir sofra kurar. İkisi de yemeğin adını kendi koymak ister. Tadı birlikte düzeltip tabağa ikinizin de adını taşıyan komik bir isim verin.",
+      "friendship": "Koç karaoke sırasına adlarını yazar, Aslan sahneye giriş provası yapar. Mikrofon paylaşımı kısa bir pazarlık ister. Bir düet seçin; yanlış sözleri kimin daha inandırıcı söylediğine gülebilirsiniz."
+    },
+    "aries:virgo": {
+      "relationship": "Koç, Başak'ın uzun gününün ardından masaya bir çiçek bırakır; vazoyu bulmak için üç dolabı karıştırır. Başak önce dağınıklığı görür, sonra çiçeği. Birlikte toparlanıp çayınızı o masada için.",
+      "friendship": "Koç rafı hemen asmak ister, Başak su terazisini çıkarır. “Göz kararı” sözü ikisini de güldürür. Önce tek raf takın; kalan enerjiyi üstüne koyacağınız kitapları seçmeye ayırın."
+    },
+    "aries:libra": {
+      "relationship": "Koç yürürken birden Terazi'nin elini tutar; Terazi akşam için iki seçenek hazırlar. Koç üçüncü yere sapınca küçük bir duraksama olur. Bu kez yolu biri, tatlıyı diğeri seçsin.",
+      "friendship": "Koç arkadaş grubunu sinemaya toplar, Terazi herkesin oturacağı yeri düşünür. Fragmanlar başlarken hâlâ koltuk değiştirirler. Bir sonraki film için yan yana iki bilet alıp seçimi yazı turaya bırakın."
+    },
+    "aries:scorpio": {
+      "relationship": "Koç aklına geleni hemen söyler, Akrep o cümlenin arkasındaki duyguyu merak eder. Kapı önündeki kısa sohbet uzayıp gider. Birlikte gece yürüyüşüne çıkın; bu kez cevabı yetiştirmek yerine sonunu dinleyin.",
+      "friendship": "Koç kaçış odasında ilk çekmeceyi açar, Akrep duvardaki işareti fark eder. Anahtarın kimde olduğu üzerine tatlı bir atışma başlar. Bir sonraki bulmacada biri ipuçlarını toplasın, diğeri bağlantıyı kursun."
+    },
+    "aries:sagittarius": {
+      "relationship": "Koç sabah erkenden yola hazırdır; Yay kahvaltıda yeni bir rota bulur. Küçük bir “Yine mi?” bakışından sonra termos ikisinin arasına yerleşir. Yakındaki bir kasabaya gidip öğle yemeği için tek durak seçin.",
+      "friendship": "Koç yürüyüş grubunun önüne geçer, Yay her patikada hikâye anlatır. Yol uzayınca harita açılır, şakalar kapanmaz. Birlikte kısa bir parkur seçin; dönüşte en abartılı yol hikâyesini uydurun."
+    },
+    "aries:capricorn": {
+      "relationship": "Koç hafta ortasına kaçamak sıkıştırır, Oğlak ertesi günün saatini hesaplar. Koç dönüş biletini de düşününce omuzlar gevşer. Bu akşam uzağa gitmeden, sevdiğiniz bir yerde birlikte bir saat geçirin.",
+      "friendship": "Koç kermes için büyük bir fikirle gelir, Oğlak kaç masa gerektiğini yazar. Koç hesap kısmında sıkılır ama ilk masa birlikte kurulur. Küçük bir tezgâh açın; tabelayı hazırlamak en eğlenceli iş olabilir."
+    },
+    "aries:aquarius": {
+      "relationship": "Koç, Kova'nın yarım bıraktığı lambayı birlikte tamir etmeyi önerir. Kova başka bir tasarım anlatırken Koç vidayı sıkar. Önce ışığı yakın, sonra yeni fikri çizin; aynı koltuğa sığmak için lamba yeterli olur.",
+      "friendship": "Koç mahalle turnuvasına katılır, Kova alışılmadık bir takım adı bulur. Forma rengi üzerine tartışma maçı gölgeler. Bugün bir top alıp birlikte parka gidin; takım adını dönüş yolunda seçersiniz."
+    },
+    "aries:pisces": {
+      "relationship": "Koç dışarı çıkmak için seslenirken Balık camdaki yağmuru gösterir. Biri hareket, diğeri oyalanmak ister. İki kupayı pencere önüne taşıyın; yağmur hafifleyince kol kola kısa bir tur atabilirsiniz.",
+      "friendship": "Koç resim atölyesinde fırçaya uzanır, Balık renkleri uzun uzun karıştırır. Ortak kâğıtta bir güneş iki kez doğar. Birlikte küçük bir kartpostal boyayın; lekeleri manzaranın parçası saymak serbest."
+    },
+    "taurus:taurus": {
+      "relationship": "İki Boğa kahvaltıda aynı son zeytine uzanır, sonra tabağı birbirine iter. Yerlerinden kalkma sırası gelince cömertlik biraz yavaşlar. Bugün çayı birlikte tazeleyin; mutfakta fazladan bir dakika yan yana kalırsınız.",
+      "friendship": "İki Boğa turşu kurmaya karar verir, her biri kendi aile tarifini savunur. İki kavanoz çıkarınca tartışma biter. Birer küçük kavanoz hazırlayıp etiketlerine tadım günü yazın; jüriye ekmek de gerekecek."
+    },
+    "taurus:gemini": {
+      "relationship": "Boğa, İkizler'in geçen hafta söz ettiği tatlıyı bulur. İkizler yolda üç kez fikir değiştirince kutu biraz dolaşır; sonunda iki çatal çıkarıp parkta paylaşırlar.",
+      "friendship": "Bir kahve için buluşurlar; İkizler sahafa sapar, Boğa pastaneyi es geçmez. “Bir saat” dedikleri gün akşama uzar. Bir dahakine dönüş yoluna da bir kahveci koyarlar."
+    },
+    "taurus:cancer": {
+      "relationship": "Boğa, Yengeç'in üşüdüğünü fark edip battaniyeyi yaklaştırır. Yengeç sevdiği çorbayı yapar; tuz konusunda iki fikir çıkar. Sofraya limon koyup çorbayı birlikte tadın, kalan akşamı aceleye getirmeyin.",
+      "friendship": "Boğa pazar filesini taşır, Yengeç komşuya da meyve alır. File ağırlaşınca küçük bir söylenme duyulur. Birlikte meyve salatası yapın; komşuya ayırdığınız tabağı götürmek için yeniden yürüyüş bahaneniz olur."
+    },
+    "taurus:leo": {
+      "relationship": "Boğa, Aslan'ın sevdiği yemeği sessizce hazırlar; Aslan masaya mum getirir. Mumun ekmek sepetine yakınlığı kısa bir tartışma yaratır. Sofrayı birlikte düzeltip ilk lokmadan önce birbirinize bugünün güzel anını anlatın.",
+      "friendship": "Boğa film gecesi için atıştırmalık alır, Aslan davet mesajını afişe çevirir. Film seçimi neredeyse film kadar sürer. Her biriniz bir kısa film seçin; mısırın yarısını ikinci seansa saklamayı deneyin."
+    },
+    "taurus:virgo": {
+      "relationship": "Boğa, Başak'ın sevdiği kıvamda kahve yapar; Başak kupanın yanına aranan kitabı bırakır. Sehpadaki kırıntılar küçük bir bakışmaya yol açar. Birlikte kanepeye yerleşin, temizlik beş sayfa bekleyebilir.",
+      "friendship": "Boğa balkon için fesleğen seçer, Başak saksıların yerini ölçer. Boğa üçüncü bitkiyi alınca plan daralır. Birlikte tek bir saksı düzenleyin; kalan fesleğeni akşam makarnasında değerlendirmek iyi bir uzlaşmadır."
+    },
+    "taurus:libra": {
+      "relationship": "Boğa evdeki koltuğu sever, Terazi akşam ışığını başka köşede bulur. İkisi de ötekinin rahatını düşünür ama sehpa arada kalır. İki kupayla pencere önüne oturun; yeni köşenizi bir akşam deneyin.",
+      "friendship": "Boğa sergide önce kafeye uğramak ister, Terazi son salonu kaçırmak istemez. Broşüre küçük bir rota çizerler. Bir salon, bir kahve diye ilerleyin; en tuhaf esere birlikte isim koyabilirsiniz."
+    },
+    "taurus:scorpio": {
+      "relationship": "Boğa, Akrep'in sessizliğini hemen doldurmaz; yanına fincan koyar. Akrep sorulmasını beklerken Boğa alan tanıdığını düşünür. Bugün “Yanına oturayım mı?” diye başlayın, sonra birlikte sevdiğiniz bir şarkıyı dinleyin.",
+      "friendship": "Boğa mantar çorbasının tarifini saklar, Akrep gizli malzemeyi tahmin etmeye çalışır. Tahminler ciddileşince paket krema masaya gelir. Birlikte çorba pişirin; sır bu kez ekmeği yakmadan kızartmak olsun."
+    },
+    "taurus:sagittarius": {
+      "relationship": "Boğa rahat bir akşam planlar, Yay son vapurla karşıya geçmeyi önerir. “Yemek ne olacak?” sorusuna iki sandviç cevap olur. Kısa bir vapur turunda yan yana oturup dönüş saatini birlikte belirleyin.",
+      "friendship": "Boğa piknik örtüsünü serer, Yay tepenin ötesindeki manzarayı merak eder. Örtü daha yeni serilmişken toparlanmaz. Önce birer lokma yiyin, sonra manzaraya birlikte yürüyün; tatlı dönüşte beklesin."
+    },
+    "taurus:capricorn": {
+      "relationship": "Boğa, Oğlak'ın masasına sıcak bir tabak bırakır. Oğlak “Şunu da bitireyim” deyince yemekle birlikte kaşlar soğumaya başlar. Bu akşam bilgisayarı kapatmak için ortak bir saat seçin, yemeği birlikte ısıtın.",
+      "friendship": "Boğa eski sandalyeyi atmak istemez, Oğlak sağlamlığını kontrol eder. Tamir masrafı konuşulurken sandalyenin geçmişi de açılır. Birlikte gevşek vidalarını sıkın; deneme oturuşu için kahve molası verin."
+    },
+    "taurus:aquarius": {
+      "relationship": "Boğa her zamanki kahvaltıyı hazırlar, Kova ekmeğe yeni bir karışım sürer. İlk lokmadan önce kuşkulu bir bakış dolaşır. Küçük bir dilimi paylaşın; sevmezseniz bildik peyniriniz hâlâ masada durur.",
+      "friendship": "Boğa ikinci el pazarda sağlam bir radyo bulur, Kova onu hoparlöre dönüştürmek ister. “Önce çalışıyor mu?” sorusu projeyi durdurur. Birlikte radyoyu açıp bir istasyon bulun; tamir fikri bir şarkı beklesin."
+    },
+    "taurus:pisces": {
+      "relationship": "Boğa yürüyüşe atıştırmalık alır, Balık gökyüzünün rengini gösterip durur. Biri oturacak yer ararken diğeri son bulutu kaçırmak istemez. Bir bank seçip aynı manzaraya bakın; çantadaki kurabiyeyi de paylaşabilirsiniz.",
+      "friendship": "Boğa seramikte kullanışlı bir kase yapar, Balık kenarına dalgalar ekler. Kase biraz eğilir ama zeytinleri tutar. Birlikte küçük bir tabak biçimlendirin; simetrinin izin gününde olduğunu söyleyebilirsiniz."
+    },
+    "gemini:gemini": {
+      "relationship": "İki İkizler akşam yemeğinde aynı anda iki hikâyeye başlar. Kimin cümlesinin önce biteceği belirsizken elleri masada buluşur. Bugün sırayla birer anı anlatın; telefonları tatlı gelene kadar çantada bırakın.",
+      "friendship": "İki İkizler podcast kaydetmeye oturur, konu başlığı ilk dakikada değişir. Kayıtta en çok kahkaha vardır. Birlikte üç dakikalık bir mahalle haberi hazırlayın; fırındaki yeni poğaça yeterince büyük bir gündemdir."
+    },
+    "gemini:cancer": {
+      "relationship": "İkizler gördüğü komik tabelayı Yengeç'e yollar; Yengeç akşam onun sevdiği bardağı çıkarır. Şakanın altında saklanan yorgunluk ilk anda anlaşılmaz. Birlikte çay demleyip “Bugün nasıldı?” sorusuna biraz daha yer açın.",
+      "friendship": "İkizler eski fotoğraflara hayali başlıklar bulur, Yengeç herkesin gerçek hikâyesini hatırlar. Bir fotoğrafın tarihi üzerine tatlıca çekişirler. Birlikte küçük bir albüm yapın; komik başlıkları fotoğrafın arkasına yazabilirsiniz."
+    },
+    "gemini:leo": {
+      "relationship": "İkizler, Aslan'ı güldürmek için menüyü tiyatro sesiyle okur. Aslan gülümser ama iltifatın biraz daha kendisine gelmesini bekler. Birlikte tatlı seçerken birbirinizde bugün fark ettiğiniz küçük bir şeyi söyleyin.",
+      "friendship": "İkizler bilgi yarışmasına isim bulur, Aslan takım sözcüsü olur. Cevabı kimin söyleyeceği üzerine bir tur boşa gider. Evde beş soruluk bir yarışma kurun; yanlış cevaplara alkış da oyuna dahil olsun."
+    },
+    "gemini:virgo": {
+      "relationship": "İkizler günün üç planını birden anlatır, Başak hangisine saat koyacağını sorar. İkizler bunu duyunca bir planı yalnız ikisine ayırır. Bugün kısa bir öğle buluşması yapın; gündem bir sandviç kadar küçük kalabilir.",
+      "friendship": "İkizler kitap kulübünde konudan konuya atlar, Başak altını çizdiği satırı arar. Sayfa numarası yerine kapak rengi hatırlanınca gülerler. Birlikte kısa bir öykü okuyup en tuhaf cümlesini birbirinize seçin."
+    },
+    "gemini:libra": {
+      "relationship": "İkizler vitrindeki komik şapkayı takar, Terazi ona yakışan rengi uzatır. Karar uzayınca dükkân kapanmaya hazırlanır. Birlikte küçük bir yürüyüşe çıkın; alışverişsiz de birbirinizi güldürecek bir vitrin bulunur.",
+      "friendship": "İkizler yemek davetine oyun getirir, Terazi masayı oyun alanına dönüştürür. Tabakların kaldırılması ilk pazarlık olur. Birlikte kelime oyunu oynayın; peçetelere yazılan uydurma sözcükler gecenin hatırası kalabilir."
+    },
+    "gemini:scorpio": {
+      "relationship": "İkizler sessizliği şakayla açar, Akrep ardından gelen dürüst cümleyi duymak ister. Sohbetin hızı bir an düşer. Birlikte sakin bir masaya oturup bugün aklınızda kalan tek şeyi anlatın.",
+      "friendship": "İkizler polisiye filmin ortasında beş tahmin yapar, Akrep tek bir ayrıntıya tutunur. Katili erken söyleme yasağı koyarlar. Birlikte kısa bir gizem filmi izleyin; tahminleri kâğıda yazıp sonunda açın."
+    },
+    "gemini:sagittarius": {
+      "relationship": "İkizler gece sohbetinde dil kursundan söz eder, Yay hemen iki yer araştırır. Konuşmakla yola çıkmak arasında küçük bir çekişme yaşanır. Bugün birbirinize yeni bir dilde yalnız bir cümle öğretin; telaffuz yakınlaşmaya bahane olur.",
+      "friendship": "İkizler şehir turunda tabelaları okur, Yay ara sokaklara dalar. Harita sonunda bir pastane peçetesinin altından çıkar. Birlikte hiç binmediğiniz kısa bir otobüs hattına binin; dönüş durağını baştan işaretleyin."
+    },
+    "gemini:capricorn": {
+      "relationship": "İkizler, Oğlak'ın takvimine komik bir öğle hatırlatması ekler. Oğlak önce saati düzeltir, sonra mesajı saklar. Aynı masada kısa bir mola verin; bu kez işi konuşmadan bitireceğiniz bir kahve olsun.",
+      "friendship": "İkizler yardım etkinliğinin duyurusunu yazar, Oğlak kayıt listesini tutar. Son dakika başlık değişikliği küçük bir homurdanma yaratır. Birlikte on kişilik bir kitap takası düzenleyin; ilk takası birbirinizle yapın."
+    },
+    "gemini:aquarius": {
+      "relationship": "İkizler, Kova'nın tuhaf fikrine ilk gülen kişi olur; ardından nasıl yapılacağını sorar. Kova ayrıntıya dalınca sohbet biraz teknikleşir. Birlikte eski bir kavanozu gece lambasına çevirin; ışık yanınca açıklamaya mola verin.",
+      "friendship": "İkizler gereksiz icatlar listesi açar, Kova peçeteye tasarım çizer. En işe yaramaz fikri seçmek şaşırtıcı ölçüde ciddileşir. Birlikte kartondan komik bir prototip yapın; adını bulmak muhtemelen yapmaktan uzun sürer."
+    },
+    "gemini:pisces": {
+      "relationship": "İkizler, Balık'ın çizdiği resmi görünce ona bir hikâye uydurur. Balık resmin sessiz kalmasını da sever. Birlikte bir kartpostal seçin; biriniz arkasına iki satır yazsın, diğeriniz köşesine bir şey çizsin.",
+      "friendship": "İkizler doğaçlama hikâyeye uzaylı ekler, Balık uzaylının kayıp çorabını düşünür. Hikâye ana konusunu çoktan unutur. Birlikte sırayla birer cümle yazın; sonunda metne hiç hak etmediği kadar ciddi bir başlık koyun."
+    },
+    "cancer:cancer": {
+      "relationship": "İki Yengeç yağmurlu akşamda birbirine çay hazırlamak için aynı anda kalkar. Kimin daha yorgun olduğu üzerine nazik bir çekişme olur. Çaydanlığı birlikte taşıyıp kanepeye dönün; bugün dinleyen kişi olmayı sırayla deneyin.",
+      "friendship": "İki Yengeç eski mahalleye gider, her kapıda bir anı açılır. Hangi bakkalın daha iyi olduğu tartışması bitmez. Birlikte çocukluğunuzdan bir atıştırmalık bulun; tadı değişmişse şikâyet dilekçesini peçeteye yazabilirsiniz."
+    },
+    "cancer:leo": {
+      "relationship": "Yengeç, Aslan'ın küçük başarısı için sevdiği pastayı alır. Aslan herkese haber vermek isterken Yengeç baş başa kalmayı düşlemiştir. İlk dilimi birlikte yiyin; kutlamanın geri kalanını sonra planlarsınız.",
+      "friendship": "Yengeç arkadaş buluşmasına evini açar, Aslan oyunları yönetir. Müzik sesi yükselince komşular konuşmaya katılmadan kısılır. Birlikte küçük bir sofra kurun; şarkıları sırayla seçmek kumanda tartışmasını da azaltır."
+    },
+    "cancer:virgo": {
+      "relationship": "Yengeç, Başak'ın çantasına mandalina koyar; Başak onun gevşeyen çanta sapını diker. Teşekkür yerine ilk söylenen uyarı biraz batabilir. Akşam birlikte meyve soyarken yapılan küçük iyiliği adıyla anın.",
+      "friendship": "Yengeç reçel tarifini annesinden sorar, Başak kavanozları sıraya dizer. Şeker ölçüsünde “Bir göz kararı” cevabı gelir. Birlikte küçük bir tencere reçel yapın; etiketlere ölçüyü değil, denemenin tarihini yazın."
+    },
+    "cancer:libra": {
+      "relationship": "Yengeç akşamı evde geçirmek ister, Terazi dışarıdaki güzel masayı anlatır. Terazi evde de özenli bir sofra kurulabileceğini hatırlar. Birlikte iki tabak çıkarıp müziği açın; hazırlanmak yalnız dışarı çıkmak için gerekmeyebilir.",
+      "friendship": "Yengeç ev buluşması önerir, Terazi herkese uygun bir gün arar. Takvim anketi sofradan daha kalabalık olur. Önce ikiniz bir kek yapın; uygun olan arkadaşlar bir dilime uğrasın."
+    },
+    "cancer:scorpio": {
+      "relationship": "Yengeç, Akrep'in sustuğu akşam sevdiği şarkıyı açar. Akrep anlaşılmaktan hoşlanır ama sorulmasını da ister. Birlikte balkona çıkıp birer cümleyle gününüzü anlatın; kalanını sessizce paylaşabilirsiniz.",
+      "friendship": "Yengeç eski filmleri toplar, Akrep kimsenin fark etmediği devam hatalarını bulur. Duygusal sahnenin ortasında görünen mikrofon ikisini güldürür. Birlikte eski bir film açın; yorum için aralarda kısa molalar verin."
+    },
+    "cancer:sagittarius": {
+      "relationship": "Yengeç yolculuk çantasına evden bir şeyler koyar, Yay yükü azaltmak ister. Küçük kurabiye kutusu tartışmayı tek lokmada hafifletir. Yakın bir sahile gidip çay için; dönüşte kutunun neden gerekli olduğu anlaşılabilir.",
+      "friendship": "Yengeç geziden herkese kartpostal almak ister, Yay son otobüsü gösterir. Kartlar hızla seçilir, pullar başka güne kalır. Birlikte iki kart yazın; birini gelecekteki kendinize gönderecekmiş gibi hazırlayın."
+    },
+    "cancer:capricorn": {
+      "relationship": "Yengeç, Oğlak'ın geliş sesini duyunca çayı tazeler. Oğlak ilgisini tamir ettiği kapı koluyla gösterir; ikisi de ötekinin dilini bazen kaçırır. Bugün aynı sofrada bir teşekkür cümlesine yer açın.",
+      "friendship": "Yengeç mahalle dayanışmasına yemek götürür, Oğlak taşıma işini düzenler. Kap sayısı konuşulurken yemek tarifi de toplantıya girer. Birlikte iki kişilik fazladan yemek hazırlayın; kapların üstüne isim yazmayı unutmayın."
+    },
+    "cancer:aquarius": {
+      "relationship": "Yengeç eski kupanın çatlağına üzülür, Kova onu saksı yapmayı önerir. Anıyı değiştirmek ilk anda kolay gelmez. Birlikte kupaya küçük bir çiçek dikin; sevdiğiniz eşya pencere önünde yeni bir yer bulabilir.",
+      "friendship": "Yengeç mahalledeki kedilerin adlarını bilir, Kova kartondan yağmur siperi tasarlar. Kedinin kutu yerine poşeti seçmesi projeyi eleştirir. Birlikte küçük bir kuru köşe hazırlayın; son kararı kullanıcısına bırakın."
+    },
+    "cancer:pisces": {
+      "relationship": "Yengeç, Balık'ın yarım anlattığı rüyayı sabırla dinler. Balık çayın soğuduğunu fark edince ikisi de güler. Birlikte pencere önünde oturun; bu akşam bir şarkı bitene kadar başka iş yapmayın.",
+      "friendship": "Yengeç fotoğrafları tarih sırasına dizer, Balık renklere göre seçer. Albümün bir sayfası sonbahar, diğeri geçen salı olur. Birlikte dört fotoğraflık küçük bir kolaj yapın; tarihleri arkasına saklayabilirsiniz."
+    },
+    "leo:leo": {
+      "relationship": "İki Aslan birbirine sürpriz hazırlarken aynı lokantadan rezervasyon yapar. Masanın kimin fikri olduğu kısa süre önem kazanır. Bu akşam iki güzel haberi de sırayla dinleyin; ilk kadehi birlikte kaldırabilirsiniz.",
+      "friendship": "İki Aslan tiyatro gecesini düzenler, ikisi de perdeyi açmak ister. Seyirci iki kişiyken bile sunuş uzar. Birlikte sevdiğiniz bir sahneyi okuyun; alkışı kaydedip kendinize tekrar dinletmek serbest."
+    },
+    "leo:virgo": {
+      "relationship": "Aslan akşamı özel kılmak için çiçek alır, Başak vazodaki suyu tazeler. Aslan bunu fazla pratik bulsa da çiçekler günlerce dayanır. Birlikte sofraya küçük bir dal koyup özenin farklı biçimlerini fark edin.",
+      "friendship": "Aslan sokak şenliği için afiş çizer, Başak tarihi kontrol eder. Yanlış günün büyük puntolarla yazılması ikisini güldürür. Birlikte küçük bir davet hazırlayın; yayımlamadan önce çay eşliğinde son kez okuyun."
+    },
+    "leo:libra": {
+      "relationship": "Aslan, Terazi'ye yakışan atkıyı fark eder; Terazi onun sevdiği masayı ayırtır. Akşamı kusursuz yapma çabası sohbetten vakit çalar. Birlikte sıradan bir bankta oturun; bugün iltifatın rezervasyona ihtiyacı olmasın.",
+      "friendship": "Aslan kostümlü buluşma önerir, Terazi renkleri eşleştirir. Kimin daha gösterişli olduğu kapıda anlaşılır. Birlikte ikinci el dükkânından komik birer aksesuar seçin; fotoğraf için ciddi durmayı deneyebilirsiniz."
+    },
+    "leo:scorpio": {
+      "relationship": "Aslan duygusunu herkesin içinde belli eder, Akrep yakınlığın birazını kendilerine saklamak ister. Kalabalıktaki bakış bir an sertleşir. Akşam birlikte sakin bir yere yürüyün; hoşunuza giden ilgi biçimini açıkça söyleyin.",
+      "friendship": "Aslan masa oyununda hamlesini coşkuyla anlatır, Akrep sessizce bekler. Son kart açılınca coşkunun yönü değişir. Birlikte kısa bir strateji oyunu oynayın; kazanan çayı koysun, kaybeden bisküviyi seçsin."
+    },
+    "leo:sagittarius": {
+      "relationship": "Aslan günü küçük kutlamaya çevirir, Yay pastanın yanına uzak bir gezi fikri koyar. Bilet bakarken mumlar kısalır. Önce pastayı birlikte kesin; sonra yakın bir yere yapacağınız kısa kaçamağı seçin.",
+      "friendship": "Aslan açık hava gösterisine ekip toplar, Yay yolda herkesi yanlış kapıya götürür. Giriş bulununca hikâye çoktan efsaneleşir. Birlikte ücretsiz bir etkinliğe gidin; buluşma noktasını bu kez fotoğrafla paylaşın."
+    },
+    "leo:capricorn": {
+      "relationship": "Aslan, Oğlak'ın bitirdiği işi kutlamak ister; Oğlak başarıyı küçültüp masayı toplamaya girişir. Bir fincan kahveyle yerinde tutulur. Bugün birlikte kısa bir mola verip tamamlanan şeyi yüksek sesle takdir edin.",
+      "friendship": "Aslan sunumu anlatır, Oğlak kabloları bağlar. Prova sırasında en büyük alkışı çalışan priz alır. Birlikte beş fotoğraflık bir gezi sunumu hazırlayın; teknik kontrolün ardından komik anıları öne çıkarın."
+    },
+    "leo:aquarius": {
+      "relationship": "Aslan alışılmış bir buluşmaya özenir, Kova geceyi gözlem gezisine çevirir. Şık ayakkabılar çimenle pek anlaşmaz. Yanınıza örtü alıp birlikte göğe bakın; parlak bir noktaya kendi komik adınızı verin.",
+      "friendship": "Aslan yardım konserine sahne kurar, Kova eski kutulardan dekor yapar. Dekorun solistten büyük olması pazarlık gerektirir. Birlikte tek bir köşe süsleyin; fotoğrafta ikinize de yer kalsın."
+    },
+    "leo:pisces": {
+      "relationship": "Aslan, Balık'ın çizimini görünür yere asar; Balık biraz mahcup olur. Övgünün sesiyle utangaçlık aynı odada karşılaşır. Birlikte küçük bir çerçeve seçin; resmin nerede duracağına da beraber karar verin.",
+      "friendship": "Aslan kısa filmde oynamak ister, Balık sahneyi yazar. Duygusal finali mahalle köpeği bölünce yeni bir son bulunur. Birlikte telefonla bir dakikalık film çekin; en güzel hata jeneriğe girebilir."
+    },
+    "virgo:virgo": {
+      "relationship": "İki Başak kahvaltı hazırlarken bıçakların yeri üzerine görüş ayrılığı yaşar. Sonra ikisi de diğerinin sevdiği ekmeği kızarttığını görür. Bugün sofrada düzeltecek bir şey aramadan birlikte oturmayı deneyin.",
+      "friendship": "İki Başak yapboz parçalarını ayrı yöntemlerle sıralar. Kenarlarla renklerin önceliği üzerine mini bir toplantı yapılır. Birlikte küçük bir yapboz açın; mola saatini kutunun üstüne yazmak tartışmayı kısaltabilir."
+    },
+    "virgo:libra": {
+      "relationship": "Başak, Terazi'nin sevdiği çayı zamanında demler; Terazi masaya küçük bir çiçek koyar. Kaşığın yeri değiştirilince iki kez gülümserler. Birlikte sade bir kahvaltı hazırlayın; hem düzen hem güzellik aynı masaya sığabilir.",
+      "friendship": "Başak kitap takasını yazara göre dizer, Terazi kapakların yan yana görünüşünü düşünür. Sonunda iki raf çıkar. Birlikte beşer kitap seçip küçük bir takas köşesi kurun; en yıpranmış kitabın hikâyesini anlatın."
+    },
+    "virgo:scorpio": {
+      "relationship": "Başak, Akrep'in eksilen kahvesini fark eder; Akrep onun yorgun bakışını. Biri çözüm sıralarken diğeri yalnız dinlenmek isteyebilir. Bugün birlikte mola verin; önce “Dinleyeyim mi, yardım edeyim mi?” diye sorun.",
+      "friendship": "Başak eski saatin parçalarını dizer, Akrep çalışmayan mekanizmanın peşine düşer. Masada kalan tek vida herkesi susturur. Birlikte basit bir tamir deneyin; vidaları bu kez küçük bir tabağa koyun."
+    },
+    "virgo:sagittarius": {
+      "relationship": "Başak hafta sonu rotasını çıkarır; Yay haritada görünmeyen bir sokağa döner. İlk itirazın ardından aynı küçük fırının önünde dururlar. Dönüşte plana yalnız bir satır eklerler: biraz kaybolmak.",
+      "friendship": "Başak kamp çantasını listeyle toplar, Yay gitarı getirip kupasını unutur. “O listede kupa da vardı” sözü kahkahaya karışır. Akşam ateş yerine termosun başında şarkı seçerler."
+    },
+    "virgo:capricorn": {
+      "relationship": "Başak, Oğlak'ın arayacağı dosyayı masaya bırakır; Oğlak onun bozulan fermuarını yaptırır. İkisi de teşekkür etmeyi işlerin sonrasına atabilir. Bu akşam birlikte çay için; yapılacaklar listesine kısa bir ara verin.",
+      "friendship": "Başak yürüyüşün saatini hesaplar, Oğlak hava durumunu kontrol eder. Hazırlık, yürüyüşten uzun sürmeye yaklaşır. Birlikte mahallede yirmi dakikalık bir tur atın; bu kez rota için toplantı yapmayın."
+    },
+    "virgo:aquarius": {
+      "relationship": "Başak, Kova'nın masasından aradığı kalemi bulur; Kova ona alışılmadık bir notluk yapar. Notluğun eğri durması önce dikkat çeker. Birlikte masada köşe açın; bir eşyanın yalnız sevilmesi de yeterli olabilir.",
+      "friendship": "Başak bisikletin bakım çizelgesini çıkarır, Kova zile yeni bir ses arar. Lastik şişmeden konser başlar. Birlikte önce tekeri hazırlayın; deneme turunda o zilin kaç kişiyi güldürdüğünü sayabilirsiniz."
+    },
+    "virgo:pisces": {
+      "relationship": "Başak, Balık'ın unuttuğu şemsiyeyi kapıya koyar; Balık sapına kurdele bağlar. Islak ayakkabılar düzeni biraz bozar. Birlikte yağmura kısa bir tur çıkın; dönüşte kapının önüne iki havlu sermek yeter.",
+      "friendship": "Başak tarifteki ölçüyü okur, Balık kekin üstüne bir manzara çizer. Süsleme sırasında biraz un her yere yayılır. Birlikte küçük bir kek yapın; en yamuk dilime özel bir isim verebilirsiniz."
+    },
+    "libra:libra": {
+      "relationship": "İki Terazi akşam için birbirine seçenek sunar, ikisi de ötekinin seçmesini bekler. Mum yanar ama yemek kararı gecikir. Bugün biriniz yemeği, diğeriniz müziği seçsin; aynı masada buluşmak için bu kadarı yeter.",
+      "friendship": "İki Terazi müze sonrası nerede oturacaklarını konuşur. Üç kafenin menüsü karşılaştırılırken bir çaylık zaman geçer. Birlikte ilk boş masaya oturun; kararın anısını kahvenin yanına küçük bir karikatürle çizin."
+    },
+    "libra:scorpio": {
+      "relationship": "Terazi, Akrep'in sevdiği sakin köşeyi ayırır; Akrep onun söylediği küçük ayrıntıyı hatırlar. Nazik bir dolambaç, doğrudan soruyla karşılaşabilir. Birlikte yürürken bugün ne istediğinizi birer açık cümleyle söyleyin.",
+      "friendship": "Terazi film kulübünde herkese söz verir, Akrep tartışmanın merkezine tek bir sahne koyar. Sohbet kapanacakken yeni soru çıkar. Birlikte bir kısa film izleyin; ardından yalnız bir sahneyi konuşmak için çay koyun."
+    },
+    "libra:sagittarius": {
+      "relationship": "Terazi buluşacağı masayı özenle seçer, Yay yolda sokak konserine takılır. Bekleyiş küçük bir sitem bırakır. Birlikte önce haberleşip sonra müziğe yürüyün; planın içine biraz esneklik, cebe de telefon sığabilir.",
+      "friendship": "Terazi gezi fotoğraflarını düzenler, Yay en bulanık kareyi kapak yapmak ister. Düzgün albümle komik anı çekişir. Birlikte beş fotoğraf seçin; bir tanesinin kötü olmasına özellikle izin verin."
+    },
+    "libra:capricorn": {
+      "relationship": "Terazi, Oğlak'ın masasına güzel bir fincan koyar; Oğlak altına sağlam bir bardaklık yapar. “Gerek var mıydı?” sorusu iki yönden de gelebilir. Birlikte mola verip hem işe yarayanı hem hoşunuza gideni masada tutun.",
+      "friendship": "Terazi mahalle etkinliğinin davetini tasarlar, Oğlak bütçesini çıkarır. Yaldızlı kâğıt kalemi biraz zorlar. Birlikte sade bir davet hazırlayın; güzel bir el yazısı pahalı kâğıdın işini görebilir."
+    },
+    "libra:aquarius": {
+      "relationship": "Terazi pencereye yeni perde düşünür, Kova ışığın duvara düşen desenini gösterir. Odanın nasıl görünmesi gerektiği üzerine sohbet uzar. Birlikte lambayı başka köşeye taşıyın; küçük bir değişimi bir akşam deneyebilirsiniz.",
+      "friendship": "Terazi sokak fotoğrafları çeker, Kova sıradan nesnelere tuhaf başlıklar bulur. Çöp kutusunun portresi beklenmedik biçimde beğenilir. Birlikte üç kare çekin; en iddialı başlığı en sade fotoğrafa koyun."
+    },
+    "libra:pisces": {
+      "relationship": "Terazi, Balık'ın sevdiği şarkıyı yemeğe eşlik etsin diye açar. Balık dinlemeye dalınca çatalı havada kalır. Birlikte müziği biraz kısıp aynı masada oturun; şarkının hatırlattığı bir anıyı paylaşın.",
+      "friendship": "Terazi küçük bir defter seçer, Balık içine ilk çizimi yapar. Boş sayfanın güzel kalmasıyla dolması arasında tatlı bir pazarlık başlar. Birlikte bir sayfayı karalayın; kusursuz defter artık kullanışlı bir hatıra olur."
+    },
+    "scorpio:scorpio": {
+      "relationship": "İki Akrep aynı soruyu sormadan birbirinin yüzünü okur. Sessizlik uzadığında ikisi de ötekinin konuşmasını bekleyebilir. Bu akşam birlikte çay koyun; aklınızdan geçen tek cümleyi tahmin ettirmeden söyleyin.",
+      "friendship": "İki Akrep polisiye oyunda notlarını gizler, sonra aynı ipucunun peşinde olduklarını görür. Güven anlaşması bir bisküviyle imzalanır. Birlikte kısa bir bilmece çözün; bu kez not kâğıdını masanın ortasına koyun."
+    },
+    "scorpio:sagittarius": {
+      "relationship": "Akrep akşam sohbetini derinleştirmek ister, Yay komik bir yol hikâyesine sapar. Gülüşün ardından bekleyen soru hâlâ oradadır. Birlikte kısa bir yürüyüş yapın; bir hikâye, bir dürüst cevap diye sırayla ilerleyin.",
+      "friendship": "Akrep haritadaki gizli geçidi arar, Yay manzaralı uzun yolu önerir. Sonunda iki yolun aynı büfeye çıkmasına gülerler. Birlikte yeni bir park keşfedin; dönüşte en gereksiz kestirme tarifi sizde olabilir."
+    },
+    "scorpio:capricorn": {
+      "relationship": "Akrep, Oğlak'ın yorgunluğunu sesinden anlar; Oğlak onun sevdiği yemeği sessizce getirir. İkisi de konuşmayı erteleyince akşam ağırlaşır. Birlikte sofrayı kurun; bugün zor gelen bir şeyi birer cümleyle paylaşın.",
+      "friendship": "Akrep bitpazarında eski bir kutuyu merak eder, Oğlak kilidin sağlamlığına bakar. Kutunun boş çıkması gizemi azaltmaz. Birlikte içini temizleyip hatıralara yer açın; ilk parça o günün otobüs bileti olabilir."
+    },
+    "scorpio:aquarius": {
+      "relationship": "Akrep, Kova'nın bir fikre dalıp sessizleşmesini uzaklaşmak sanabilir. Kova çizdiği taslağı önüne koyunca sohbet yeniden açılır. Birlikte bir şey tasarlayın; arada “Buradayım” demek de güzel bir ayrıntı olur.",
+      "friendship": "Akrep belgeseldeki ayrıntıyı yakalar, Kova oradan bambaşka bir araştırmaya gider. Açılan sekmeler ekranı kaplar. Birlikte tek soruya cevap arayın; sonra bulunan en tuhaf bilgiyi üç cümlede anlatmayı deneyin."
+    },
+    "scorpio:pisces": {
+      "relationship": "Akrep, Balık'ın dalgınlığında ne olduğunu merak eder; Balık duygusuna isim bulmakta oyalanır. Israr edince cümleler biraz daha saklanır. Birlikte şarkı seçin; önce şarkıyı, sonra sizde kalan duyguyu konuşun.",
+      "friendship": "Akrep hikâyedeki sırrı kurar, Balık yan karaktere fazla bağlanır. Taslakta küçük rol başrole yürür. Birlikte yarım sayfalık bir öykü yazın; sürpriz sonu belirlemeden önce karakterlere çay molası verin."
+    },
+    "sagittarius:sagittarius": {
+      "relationship": "İki Yay bir pazar sabahı farklı yönlere bilet bakar. Aynı gün iki yere gidilemeyeceği gerçeği kahvaltıda belirir. Birlikte yakın bir durak seçin; uzak planları peçetenin arkasına yazıp bugüne bir yürüyüş bırakın.",
+      "friendship": "İki Yay pikniğe çıkar, ikisi de top getirip ekmeği unutur. Büfeye yürürken bunun iyi bir ısınma olduğunu ilan ederler. Birlikte küçük bir gezi yapın; bu kez çantayı kapatmadan önce biriniz yiyecekleri saysın."
+    },
+    "sagittarius:capricorn": {
+      "relationship": "Yay, Oğlak'ı iş çıkışı yeni bir lokantaya çağırır; Oğlak ertesi sabahı düşünür. Erken bir masa bulununca iki istek buluşur. Birlikte yeni bir yemek deneyin; dönüş yolunu bilmek merakı azaltmak zorunda değil.",
+      "friendship": "Yay gezi için hevesli bir grup toplar, Oğlak biletleri kontrol eder. Yanlış tarihli afiş fark edilince gülüşmeler başlar. Birlikte kısa bir tren gezisi planlayın; ilk iş aynı güne baktığınızı doğrulamak olsun."
+    },
+    "sagittarius:aquarius": {
+      "relationship": "Yay, Kova'nın tuhaf sergi önerisine hemen evet der. Çıkışta biri yeni yere gitmek, diğeri gördüğünü tartışmak ister. Birlikte yakındaki bankta on dakika oturun; yeni rota sohbetin içinden çıkabilir.",
+      "friendship": "Yay çatı bahçesi fikrini duyar duymaz tohum alır, Kova sulama düzeni çizer. Saksı henüz yokken proje büyür. Birlikte kavanozda mercimek filizlendirin; açılış töreni için büyüteç yeterli olabilir."
+    },
+    "sagittarius:pisces": {
+      "relationship": "Yay, Balık'a gördüğü manzarayı coşkuyla anlatır; Balık oranın nasıl hissettirdiğini sorar. Harita bilgisi duygunun yerini biraz doldurur. Birlikte gün batımına yürüyün; gördüklerinizin yanında içinizden geçeni de paylaşın.",
+      "friendship": "Yay sokak müzisyeninin ritmine katılır, Balık şarkının hikâyesini uydurur. Yanlış nakarat ortak eserlerine dönüşür. Birlikte kısa bir çalma listesi yapın; bir şarkıyı yalnız komik hatıranız için seçebilirsiniz."
+    },
+    "capricorn:capricorn": {
+      "relationship": "İki Oğlak hafta sonu işlerini paylaşır, dinlenmeyi listenin altına yazar. Sonra ikisi de öteki için kahve hazırlarken karşılaşır. Bugün ilk molayı birlikte verin; tamamlanmamış bir iş, sıcak kahveyi bekletebilir.",
+      "friendship": "İki Oğlak küçük kitaplığı kurar, artan tahtayı değerlendirmeye başlar. Mola için bile görev dağılımı yapılınca gülerler. Birlikte tek rafı bitirin; üstüne ilk kitabı koymak kutlama sebebiniz olsun."
+    },
+    "capricorn:aquarius": {
+      "relationship": "Oğlak, Kova'nın fikrini ciddiye alıp gerekenleri yazar; Kova planın kenarına yeni yol çizer. Liste her uzadığında bakışlar buluşur. Birlikte küçük bir parçayı bugün deneyin; gerisini konuşmak için akşama çay bırakın.",
+      "friendship": "Oğlak eski masayı sağlamlaştırır, Kova gizli çekmece eklemek ister. Normal çekmecenin bile sıkıştığı fark edilir. Birlikte önce bir gözü onarın; gizli bölmeye daha sonra kurabiye saklayabilirsiniz."
+    },
+    "capricorn:pisces": {
+      "relationship": "Oğlak, Balık'ın uzun günden sonra oturacağı köşeyi hazırlar; Balık ona küçük bir teşekkür resmi bırakır. Oğlak resmin nereye asılacağını fazla hesaplayabilir. Birlikte ilk uygun duvara tutturun; yerini zamanla değiştirirsiniz.",
+      "friendship": "Oğlak yardım standının masasını kurar, Balık tabelayı boyar. Kuruması beklenen son harf programı geciktirir. Birlikte küçük bir bağış kutusu süsleyin; nöbet sırasına çay molasını da eklemeyi unutmayın."
+    },
+    "aquarius:aquarius": {
+      "relationship": "İki Kova akşam yemeğinde birbirine yeni fikir anlatır, tabaklar fark edilmeden soğur. Hangisinin deneneceği küçük bir tartışma açar. Birlikte yalnız bir fikri peçeteye çizin; yemeği ısıtırken ötekini yarına saklayın.",
+      "friendship": "İki Kova eski oyuncaklardan düzenek kurar; ikisi de düğmeye başka görev verir. Sonuç yalnızca masayı titretir. Birlikte küçük bir rüzgârgülü yapın; ilk çalışan icada görkemli bir isim koyabilirsiniz."
+    },
+    "aquarius:pisces": {
+      "relationship": "Kova, Balık'ın hayalindeki köşeye ışık kurar; Balık etrafına kâğıt yıldızlar asar. Işığın açısı konusunda iki ayrı gökyüzü çıkar. Birlikte bir yıldızı yerleştirip o köşede kısa bir müzik molası verin.",
+      "friendship": "Kova kartondan uzay gemisi yapar, Balık mürettebata isim bulur. Kumanda paneline çay bardağı yeri eklenince tasarım tamamlanır. Birlikte küçük bir maket kurun; görevi mutfaktan kurabiye getirmek kadar önemli olabilir."
+    },
+    "pisces:pisces": {
+      "relationship": "İki Balık yağmuru dinlerken aynı anda anı anlatmaya başlar. Akşam yemeğinin kimde olduğu sorusu ikisini de dünyaya döndürür. Birlikte basit bir çorba yapın; tencere kaynarken sohbet kaldığı yerden sürer.",
+      "friendship": "İki Balık resim yaparken fırçaları unutup çizdikleri evin sakinlerini anlatır. Kâğıttaki kapı bir türlü bitmez. Birlikte tek bir oda çizin; içine koyacağınız en saçma eşya üzerine kısa bir oylama yapabilirsiniz."
+    }
+  }
+}

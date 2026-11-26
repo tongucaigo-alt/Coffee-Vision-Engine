@@ -1,3 +1,6 @@
+import 'atlas_page_layout.dart';
+import 'ai/coffee_cloud.dart';
+import 'atlas_account_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -19,6 +22,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
   final _name = TextEditingController();
   final _age = TextEditingController();
   String? _ageError;
+  int _section = 0;
   ZodiacSign? _zodiac;
   MaritalStatus? _maritalStatus;
   bool _useZodiacInReading = false;
@@ -67,7 +71,10 @@ class _UserProfilePageState extends State<UserProfilePage> {
     final ageText = _age.text.trim();
     final age = ageText.isEmpty ? null : int.tryParse(ageText);
     if (ageText.isNotEmpty && (age == null || age < 18 || age > 120)) {
-      setState(() => _ageError = '18 ile 120 arasında bir yaş yaz.');
+      setState(() {
+        _section = 2;
+        _ageError = '18 ile 120 arasında bir yaş yaz.';
+      });
       return;
     }
     setState(() {
@@ -98,7 +105,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
   Future<void> _delete() async {
     if (_loading || _busy) return;
     setState(() => _busy = true);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAtlasDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Bilgilerin silinsin mi?'),
@@ -123,6 +130,7 @@ class _UserProfilePageState extends State<UserProfilePage> {
       await widget.store.delete();
       if (!mounted) return;
       setState(() {
+        _section = 0;
         _name.clear();
         _age.clear();
         _ageError = null;
@@ -147,128 +155,249 @@ class _UserProfilePageState extends State<UserProfilePage> {
     child: _buildProfile(context),
   );
 
-  Widget _buildProfile(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Bilgilerim')),
-      body: PageBody(
-        children: [
-          const Text(
-            'Sana nasıl seslenelim?',
-            style: TextStyle(fontFamily: 'Literata', fontSize: 24),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'İstersen doldur, istersen boş bırak. Falına her zamanki gibi devam edebilirsin.',
-          ),
-          const SizedBox(height: 24),
-          if (_loading)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            if (_error != null) ...[
-              AtlasNotice(_error!),
-              TextButton(
-                onPressed: _busy ? null : _load,
-                child: const Text('Yeniden dene'),
-              ),
-            ],
-            TextField(
-              key: const ValueKey('profile-name'),
-              controller: _name,
-              enabled: !_busy && _error == null,
-              maxLength: 60,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Hitap adı (isteğe bağlı)',
-              ),
-            ),
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
-                key: const ValueKey('profile-zodiac'),
-                enabled: !_busy && _error == null,
-                title: const Text('Burç (isteğe bağlı)'),
-                subtitle: Text(
-                  _zodiac?.label ?? 'Bilmiyorum / Belirtmek istemiyorum',
-                ),
-                trailing: const Icon(Icons.expand_more),
-                onTap: _chooseZodiac,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const ValueKey('profile-age'),
-              controller: _age,
-              enabled: !_busy && _error == null,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              maxLength: 3,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) {
-                if (_ageError != null) setState(() => _ageError = null);
-              },
-              decoration: InputDecoration(
-                labelText: 'Yaş (isteğe bağlı)',
-                errorText: _ageError,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Yaşını yazıp kaydedersen yeni fal yorumunun dilini uyarlamak için yorum hizmetine gönderilir. Boş bırakabilirsin.',
-            ),
-            const SizedBox(height: 24),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              key: ValueKey('profile-marital-${_maritalStatus?.name}'),
-              initialValue: _maritalStatus?.name ?? '',
-              decoration: const InputDecoration(
-                labelText: 'Medeni durum (isteğe bağlı)',
-              ),
-              items: [
-                const DropdownMenuItem(
-                  value: '',
-                  child: Text('Belirtmek istemiyorum'),
-                ),
-                for (final status in MaritalStatus.values)
-                  DropdownMenuItem(
-                    value: status.name,
-                    child: Text(status.label),
-                  ),
-              ],
-              onChanged: _busy || _error != null
-                  ? null
-                  : (value) => setState(() {
-                      _maritalStatus = MaritalStatus.values
-                          .where((status) => status.name == value)
-                          .firstOrNull;
-                    }),
-            ),
-            const SizedBox(height: 16),
-            const AtlasNotice(
-              'Kısa kahve falında hitap adın ve medeni durumun, doldurursan yorum hizmetine gönderilir. Burcunu falda kullanmayı seçtiğinde burç bilgisi de ara sıra gönderilebilir. Boş bıraktığın bilgiler gönderilmez.',
-            ),
-            const SizedBox(height: 24),
-            AtlasPrimaryButton(
-              key: const ValueKey('profile-save'),
-              onPressed: _busy || _error != null ? null : _save,
-              child: Text(_busy ? 'İşleniyor…' : 'Kaydet'),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: _busy ? null : _delete,
-              child: const Text('Bilgilerimi sil'),
-            ),
-          ],
-        ],
+  static const _sections = ['Hitap adı', 'Burç', 'Yaş', 'Medeni durum'];
+  static const _information = [
+    'İstersen doldur, istersen boş bırak. Falına her zamanki gibi devam edebilirsin.',
+    'Burcunu seçersen falda kullanmayı da seçmiş olursun. Bilmiyorum / Belirtmek istemiyorum ile kaldırabilirsin.',
+    'Yaşını yazıp kaydedersen yeni fal yorumunun dilini uyarlamak için yorum hizmetine gönderilir. Boş bırakabilirsin.',
+    'Kısa kahve falında hitap adın ve medeni durumun, doldurursan yorum hizmetine gönderilir. Burcunu falda kullanmayı seçtiğinde burç bilgisi de ara sıra gönderilebilir. Boş bıraktığın bilgiler gönderilmez.',
+  ];
+
+  void _changeSection(int value) {
+    FocusScope.of(context).unfocus();
+    setState(() => _section = value);
+  }
+
+  Widget _profileField() => switch (_section) {
+    0 => TextField(
+      key: const ValueKey('profile-name'),
+      controller: _name,
+      enabled: !_busy && _error == null,
+      maxLength: 60,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+      decoration: const InputDecoration(labelText: 'Hitap adı (isteğe bağlı)'),
+    ),
+    1 => Tooltip(
+      message: 'Burç (isteğe bağlı)',
+      child: OutlinedButton.icon(
+        key: const ValueKey('profile-zodiac'),
+        onPressed: !_busy && _error == null ? _chooseZodiac : null,
+        icon: const Icon(Icons.expand_more, size: 18),
+        label: Text(
+          _zodiac?.label ?? 'Bilmiyorum / Belirtmek istemiyorum',
+          textAlign: TextAlign.center,
+        ),
       ),
     ),
+    2 => TextField(
+      key: const ValueKey('profile-age'),
+      controller: _age,
+      enabled: !_busy && _error == null,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      maxLength: 3,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+      onChanged: (_) {
+        if (_ageError != null) setState(() => _ageError = null);
+      },
+      decoration: InputDecoration(
+        labelText: 'Yaş (isteğe bağlı)',
+        errorText: _ageError,
+      ),
+    ),
+    _ => OutlinedButton.icon(
+      key: const ValueKey('profile-marital'),
+      onPressed: _busy || _error != null ? null : _chooseMarital,
+      icon: const Icon(Icons.expand_more, size: 18),
+      label: Text(
+        _maritalStatus?.label ?? 'Belirtmek istemiyorum',
+        textAlign: TextAlign.center,
+      ),
+    ),
+  };
+
+  Widget _buildProfile(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return PopScope(
+      canPop: !_busy,
+      child: atlasScaffold(
+        appBar: AppBar(
+          title: const Text('Bilgilerim'),
+          actions: [
+            IconButton(
+              tooltip: 'Bilgilerimi sil',
+              onPressed: _loading || _busy ? null : _delete,
+              icon: const Icon(Icons.delete_outline),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _sections[_section],
+                            key: const ValueKey('profile-section-title'),
+                            style: const TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Bilgi',
+                          onPressed: () => showAtlasDialog<void>(
+                            context: context,
+                            builder: (context) => AlertDialog(
+                              scrollable: true,
+                              title: Text(_sections[_section]),
+                              content: Text(_information[_section]),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(context),
+                                  child: const Text('Tamam'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          icon: const Icon(Icons.info_outline),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: _loading
+                          ? const Center(child: CircularProgressIndicator())
+                          : SingleChildScrollView(child: _profileContent()),
+                    ),
+                    if (keyboard)
+                      TextButton.icon(
+                        onPressed: () => FocusScope.of(context).unfocus(),
+                        icon: const Icon(Icons.keyboard_hide),
+                        label: const Text('Tamam'),
+                      )
+                    else ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          IconButton(
+                            key: const ValueKey('profile-previous'),
+                            tooltip: 'Önceki bölüm',
+                            onPressed: _section == 0 || _busy
+                                ? null
+                                : () => _changeSection(_section - 1),
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Text(
+                            '${_section + 1} / 4',
+                            key: const ValueKey('profile-step'),
+                          ),
+                          IconButton(
+                            key: const ValueKey('profile-next'),
+                            tooltip: 'Sonraki bölüm',
+                            onPressed: _section == 3 || _busy
+                                ? null
+                                : () => _changeSection(_section + 1),
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Doldurdukların fal hizmetine gönderilebilir.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.2,
+                          color: atlasMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      AtlasPrimaryButton(
+                        key: const ValueKey('profile-save'),
+                        onPressed: _loading || _busy || _error != null
+                            ? null
+                            : _save,
+                        child: Text(_busy ? 'İşleniyor…' : 'Kaydet'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _profileContent() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_error != null) ...[
+        AtlasNotice(_error!),
+        TextButton(
+          onPressed: _busy ? null : _load,
+          child: const Text('Yeniden dene'),
+        ),
+      ],
+      _profileField(),
+      if (CoffeeCloud.enabled) const AtlasAccountPanel(),
+    ],
   );
+
+  Future<void> _chooseMarital() async {
+    FocusScope.of(context).unfocus();
+    final choice = await showAtlasBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final status in <MaritalStatus?>[
+              null,
+              ...MaritalStatus.values,
+            ])
+              ListTile(
+                title: Text(status?.label ?? 'Belirtmek istemiyorum'),
+                trailing: status == _maritalStatus
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () =>
+                    Navigator.pop(context, status?.name ?? 'unspecified'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && choice != null) {
+      setState(
+        () => _maritalStatus = MaritalStatus.values
+            .where((value) => value.name == choice)
+            .firstOrNull,
+      );
+    }
+  }
 
   Future<void> _chooseZodiac() async {
     if (_busy || _error != null) return;
     FocusScope.of(context).unfocus();
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showAtlasBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,

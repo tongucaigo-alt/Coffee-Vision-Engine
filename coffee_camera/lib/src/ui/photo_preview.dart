@@ -76,10 +76,12 @@ class PhotoPreview extends StatelessWidget {
                           child: IconButton(
                             tooltip: 'Geri',
                             onPressed: callback,
-                            style: IconButton.styleFrom(
-                              backgroundColor: const Color(0x66000000),
-                              foregroundColor: config.theme.foreground,
-                              fixedSize: const Size.square(44),
+                            style: config.styleControl(
+                              IconButton.styleFrom(
+                                backgroundColor: const Color(0x66000000),
+                                foregroundColor: config.theme.foreground,
+                                fixedSize: const Size.square(44),
+                              ),
                             ),
                             icon: const Icon(Icons.arrow_back),
                           ),

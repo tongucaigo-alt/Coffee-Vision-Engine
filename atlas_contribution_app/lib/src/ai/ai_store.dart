@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import '../local_revision_cache.dart';
+import '../note_failure.dart';
 import 'ai_contract.dart';
 import 'fortune_personalization.dart';
 import 'fortune_memory.dart';
@@ -135,6 +136,36 @@ class AiStore {
     return (await results(sessionId)).any((r) => ids.contains(r['id']));
   }
 
+  /// Note and automatic star commit together, keyed by immutable result ID.
+  Future<void> saveNote(String resultId, String text) => change((data) {
+    if (text.length > 6000) throw ArgumentError('Not çok uzun.');
+    final result = (data['results'] as List)
+        .cast<Map>()
+        .where((r) => r['id'] == resultId)
+        .firstOrNull;
+    if (result == null || result['state'] != 'completed') {
+      throw StateError('Tamamlanmış fal bulunamadı.');
+    }
+    final ids = Set<String>.from(data['starredResultIds'] as List? ?? []);
+    final note = text.trim();
+    if (note.isNotEmpty && !ids.contains(resultId) && ids.length >= 20) {
+      throw const NoteStarLimit(
+        '20 kahve falı yıldızlı. Yeni not için önce bir yıldızı kaldır. Yazdığın not bu ekranda korunuyor.',
+      );
+    }
+    result['personalNote'] = note;
+    if (note.isNotEmpty) ids.add(resultId);
+    data['starredResultIds'] = ids.toList();
+    data['starsVersion'] = 1;
+  });
+  Future<void> markNotePromptSeen(String resultId) => change((data) {
+    final result = (data['results'] as List)
+        .cast<Map>()
+        .where((r) => r['id'] == resultId)
+        .firstOrNull;
+    if (result != null) result['notePromptSeen'] = true;
+  });
+
   Future<List<AiProfile>> profiles() async =>
       ((await read())['profiles'] as List)
           .map((p) => AiProfile.fromJson(Map<String, dynamic>.from(p as Map)))
@@ -209,10 +240,19 @@ class AiStore {
       throw const AiFailure('Bu kayıt silindi.');
     }
     final list = d['results'] as List;
+    final previous = list
+        .cast<Map>()
+        .where((r) => r['id'] == result['id'])
+        .firstOrNull;
     _memory.complete(d, result, candidate: memoryCandidate);
     list.removeWhere((r) => r['id'] == result['id']);
     list.add({
       ...result,
+      // A late vote/metadata write must not overwrite a separately saved note
+      // or make an acknowledged Umay prompt pending again.
+      if (previous?.containsKey('personalNote') == true)
+        'personalNote': previous!['personalNote'],
+      if (previous?['notePromptSeen'] == true) 'notePromptSeen': true,
       if (result['context'] is Map)
         'context': storedFortuneContext(
           Map<String, dynamic>.from(result['context'] as Map),

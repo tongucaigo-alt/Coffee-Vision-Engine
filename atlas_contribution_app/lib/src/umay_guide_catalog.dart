@@ -3,6 +3,7 @@ import 'umay_home_tour.dart';
 import 'umay_annotation_guide.dart';
 import 'umay_camera_guide.dart';
 import 'umay_guide_scope.dart';
+import 'moon/umay_moon_guides.dart';
 
 class UmayGuideDefinition {
   const UmayGuideDefinition(this.id, this.title, this.steps, this.entry);
@@ -13,7 +14,8 @@ class UmayGuideDefinition {
 const umayPhotoReviewSteps = [
   UmayTourStep(
     target: 'coffee-photo-image',
-    message: 'Fotoğrafın burada. Oklarla diğer fotoğraflarına geçebilirsin.',
+    message:
+        'Fotoğrafın burada. Yakından bakıp devam etmeden önce gözden geçirebilirsin.',
   ),
   UmayTourStep(
     target: 'coffee-add-photo',
@@ -41,6 +43,41 @@ const umayPhotoReviewSteps = [
         'Fotoğrafların hazır olduğunda Bu fotoğraflarla devam et’i seç. Sonraki ekranda gördüğün şekilleri işaretleyebilirsin.',
   ),
 ];
+List<UmayTourStep> umayPhotoStepsFor({
+  required int photoCount,
+  required int cupCount,
+}) => [
+  for (final step in umayPhotoReviewSteps)
+    if (step.target != 'coffee-add-photo' || cupCount < 3) step,
+  if (photoCount > 1)
+    const UmayTourStep(
+      target: 'coffee-next-photo',
+      message: 'Sağ ve sol oklarla fotoğrafların arasında gezebilirsin.',
+    ),
+];
+
+List<UmayTourStep> umayTarotStepsFor({required bool canResume}) => [
+  for (final step in umayTarotHomeSteps)
+    if (step.target != 'tarot-resume' || canResume) step,
+];
+
+const umayStoneShopSteps = [
+  UmayTourStep(
+    target: 'umay-shop-balance',
+    message: 'Kullanılabilir Rüya Taşı bakiyen mağazanın üstünde görünür.',
+  ),
+  UmayTourStep(
+    target: 'umay-shop-packs',
+    message:
+        'Taş paketlerini ve güncel fiyatlarını mağazada inceleyebilirsin. Satın alma ayrı bir onay gerektirir; rehber alışveriş başlatmaz.',
+  ),
+  UmayTourStep(
+    target: 'umay-shop-campaigns',
+    message:
+        'Etkin kampanyalar varsa mağazada burada görünür. Koşulları ve sana uygun olan seçeneği buradan okuyabilirsin.',
+  ),
+];
+
 const umayTarotHomeSteps = [
   UmayTourStep(
     target: 'tarot-start-daily',
@@ -191,44 +228,24 @@ const umayProfileSteps = [
   UmayTourStep(
     target: 'profile-name',
     message:
-        'Sana nasıl seslenmemi istersen buraya yazabilirsin. Bu alanı boş bırakman da mümkün.',
-  ),
-  UmayTourStep(
-    target: 'profile-zodiac',
-    message:
-        'Burcunu istersen seçebilirsin. Bilmiyorum veya belirtmek istemiyorum seçeneğini de kullanabilirsin.',
-  ),
-  UmayTourStep(
-    target: 'profile-age',
-    message:
-        'Yaşını yazmak isteğe bağlı. Paylaşmak istemiyorsan boş bırakabilirsin.',
-  ),
-  UmayTourStep(
-    target: 'profile-save',
-    message:
-        'Değişikliklerini saklamak için Kaydet’e dokun. Bilgilerimi sil ile bu bölümde sakladığın bilgileri kaldırabilirsin.',
+        'Bu bilgiler isteğe bağlı. Alt oklarla hitap adı, burç, yaş ve medeni durum bölümlerine geçebilirsin. Kaydet ile saklanır; sağ üstteki çöp kutusuyla silebilirsin.',
   ),
 ];
 const umaySettingsSteps = [
   UmayTourStep(
     target: 'settings-guide',
     message:
-        'Beni yeniden dinlemek istersen Kullanım Rehberi’ni aç. Bölümlerin anlatımını buradan tekrar seçebilirsin.',
+        'Görünüm bölümünde tuş ipuçlarını ayarlayabilir, Kullanım Rehberi’ni yeniden açabilirsin.',
   ),
   UmayTourStep(
     target: 'settings-connection',
     message:
-        'Fal bağlantısını bu bölümden görebilirsin. Hazır bağlantını kullanıyorsan bir değişiklik yapman gerekmez.',
+        'Araçlar bölümünden fal bağlantısına ve bu sürümün inceleme araçlarına ulaşabilirsin.',
   ),
   UmayTourStep(
     target: 'settings-privacy',
     message:
-        'Gizlilik Politikası’nda fotoğrafların ve diğer bilgilerin nasıl kullanıldığını okuyabilirsin.',
-  ),
-  UmayTourStep(
-    target: 'settings-support',
-    message:
-        'Bir konuda yardıma ihtiyacın olursa Destek’e bakabilirsin. Uygun bulmadığın bir falı ise falın içindeki bildirim tuşundan iletebilirsin.',
+        'Destek bölümünde Gizlilik Politikası, İçerik Bildir ve yardım seçenekleri bulunur.',
   ),
 ];
 const umayConnectionSteps = [
@@ -297,7 +314,15 @@ const umayReportSteps = [
   ),
 ];
 
-const umayAppGuides = [
+final umayAppGuides = [
+  const UmayGuideDefinition(
+    'stone-shop',
+    'Rüya Taşı mağazası',
+    umayStoneShopSteps,
+    'Örnek mağaza anlatımı',
+  ),
+  for (final guide in moonGuides)
+    UmayGuideDefinition(guide.id, guide.title, guide.steps, guide.entry),
   UmayGuideDefinition(
     'home',
     'Ana ekran',
@@ -423,7 +448,7 @@ class UmayGuidesHub extends StatelessWidget {
             key: const ValueKey('umay-guides-automatic'),
             title: const Text('İlk girişte anlat'),
             subtitle: const Text(
-              'Her bölümde bir kez. Dilediğin anlatımı aşağıdan yeniden seçebilirsin.',
+              'Yalnız ilk kurulumda kısa ana tur. Bölüm anlatımlarını aşağıdan kendin seçersin.',
             ),
             value: controller.automatic,
             onChanged: (value) async {
@@ -437,14 +462,33 @@ class UmayGuidesHub extends StatelessWidget {
           TextButton.icon(
             key: const ValueKey('umay-guides-restart'),
             icon: const Icon(Icons.replay),
-            label: const Text('Anlatımları baştan göster'),
+            label: const Text('Kısa ana turu yeniden izle'),
             onPressed: () async {
               await controller.restartAll();
               if (context.mounted) Navigator.of(context).pop('home');
             },
           ),
           const Divider(),
-          for (final guide in umayAppGuides)
+          ExpansionTile(
+            key: const ValueKey('umay-moon-guides'),
+            title: const Text('Ay Işığı'),
+            leading: const Icon(Icons.nightlight_round),
+            children: [
+              for (final guide in umayAppGuides.where(
+                (g) => g.id.startsWith('moon-'),
+              ))
+                ListTile(
+                  key: ValueKey('guide-replay-${guide.id}'),
+                  title: Text(guide.title),
+                  subtitle: Text(guide.entry),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).pop(guide.id),
+                ),
+            ],
+          ),
+          for (final guide in umayAppGuides.where(
+            (g) => !g.id.startsWith('moon-'),
+          ))
             ListTile(
               key: ValueKey('guide-replay-${guide.id}'),
               leading: const Icon(Icons.chat_bubble_outline),

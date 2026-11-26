@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'atlas_design.dart';
+import 'atlas_button_artwork.dart';
 
 /// Read-only illustrations: no profile, record, video, report or Tarot runtime.
 class GuideAdditionalPage extends StatelessWidget {
@@ -12,31 +13,8 @@ class GuideAdditionalPage extends StatelessWidget {
     style: TextStyle(fontSize: 13, height: 1.5, color: color),
   );
 
-  Widget _item(String text, IconData icon, {bool active = false}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-    decoration: BoxDecoration(
-      color: active ? atlasSageSurface : atlasCard,
-      border: Border.all(color: atlasBorder),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: atlasSageInk, size: 22),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: atlasCoffee,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget _item(String text, IconData icon, {bool active = false}) =>
+      AtlasButtonIllustration(label: text, icon: icon, selected: active);
 
   Widget _wrap(List<Widget> items) => Wrap(
     spacing: 8,
@@ -92,9 +70,11 @@ class GuideAdditionalPage extends StatelessWidget {
       _item('Kaydet', Icons.save_outlined, active: true),
       _item('Bilgilerimi sil', Icons.delete_outline),
     ]),
-    _text('Hitap adın bu cihazda kalır.'),
     _text(
-      'Burç ve yaşını kaydedersen yeni yorum için hizmete gönderilir. Boş bırakabilirsin.',
+      'Bölümler arasında oklarla geçebilirsin. Bilgilerin önce bu cihaza kaydedilir.',
+    ),
+    _text(
+      'Doldurduğun bilgiler yeni yorum için hizmete gönderilebilir. Boş bırakabilirsin.',
     ),
   ]);
 
@@ -204,6 +184,7 @@ class GuideAdditionalPage extends StatelessWidget {
     children: [
       _panel([
         _item('Ayarlar', Icons.settings_outlined, active: true),
+        _text('Görünüm → Kullanım Rehberi'),
         _item('Kullanım Rehberi', Icons.menu_book_outlined),
         _text('Rehberi buradan tekrar açabilirsin.'),
         _item('Gizlilik Politikası', Icons.privacy_tip_outlined),

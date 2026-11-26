@@ -1,0 +1,50 @@
+begin;
+do $test$
+declare
+ who uuid:=gen_random_uuid(); other_user uuid:=gen_random_uuid(); request uuid:=gen_random_uuid();
+ second_request uuid:=gen_random_uuid(); job uuid; claim jsonb; left_over int; w jsonb; blocked boolean:=false;
+ answer jsonb:='{"text":"Sentetik test sonucu","model":"kimi-k3.1-pro","promptVersion":"atlas-fortune-prompt-v24"}';
+begin
+ insert into auth.users(id,is_anonymous) values(who,true),(other_user,true);
+ insert into atlas_private.mobile_testers values(who,2);
+ set local role service_role;
+ claim:=public.atlas_mobile_claim(who,request,repeat('a',64),false,'synthetic_device');
+ assert (claim->>'new')::boolean;
+ job:=(claim->>'job')::uuid;
+ claim:=public.atlas_mobile_claim(who,request,repeat('a',64),false,'synthetic_device');
+ assert not (claim->>'new')::boolean and (claim->>'job')::uuid=job;
+ assert public.atlas_mobile_remaining(who)=1;
+ assert public.atlas_mobile_notify(job) is null;
+ assert public.atlas_mobile_finish(job,'failed',null);
+ assert not public.atlas_mobile_finish(job,'completed',answer);
+ claim:=public.atlas_mobile_claim(who,second_request,repeat('b',64),false,'synthetic_device');
+ job:=(claim->>'job')::uuid;
+ assert public.atlas_mobile_finish(job,'completed',answer);
+ assert not public.atlas_mobile_finish(job,'completed',answer);
+ assert public.atlas_mobile_notify(job)='synthetic_device';
+ assert public.atlas_mobile_notify(job) is null;
+ perform public.atlas_mobile_notify(job,true);
+ begin perform public.atlas_mobile_claim(who,gen_random_uuid(),repeat('a',64),true,null);
+ exception when others then blocked:=sqlerrm='test_budget_exhausted'; end;
+ assert blocked and public.atlas_mobile_remaining(who)=0;
+ assert public.atlas_mobile_setting('atlas_mobile_kimi') is not null;
+ set local role authenticated;
+ perform set_config('request.jwt.claim.sub',who::text,true);
+ w:=public.atlas_wallet(); assert (w->>'coffee')::boolean and (w->>'balance')::int=0;
+ assert (select count(*) from public.coffee_requests where job_id=job)=1;
+ perform set_config('request.jwt.claim.sub',other_user::text,true);
+ assert (select count(*) from public.coffee_requests where job_id=job)=0;
+ assert not has_function_privilege(current_user,'public.atlas_mobile_claim(uuid,uuid,text,boolean,text)','execute');
+ assert not has_function_privilege(current_user,'public.atlas_mobile_setting(text)','execute');
+ reset role;
+ -- Only the verified merge procedure can set this alias in application use.
+ insert into atlas_private.wallets(id) values(other_user) on conflict do nothing;
+ update atlas_private.wallets set merged_into=other_user where id=who;
+ update atlas_private.mobile_testers set remaining=1 where owner_id=who;
+ assert public.atlas_mobile_remaining(who) is null;
+ assert public.atlas_mobile_remaining(other_user)=1;
+ claim:=public.atlas_mobile_claim(other_user,gen_random_uuid(),repeat('c',64),false,null);
+ assert (claim->>'new')::boolean and public.atlas_mobile_remaining(other_user)=0;
+end $test$;
+select 'duplicate, failed, settled, notification claim, budget, isolation and secret permissions passed' as verification;
+rollback;

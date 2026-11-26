@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import '../local_revision_cache.dart';
+import '../note_failure.dart';
 import 'package:uuid/uuid.dart';
 import 'tarot_models.dart';
 
@@ -216,6 +217,9 @@ class TarotStore {
           promptVersion: draw.result.promptVersion,
           promptHash: draw.result.promptHash,
         ),
+        notePromptSeen: state == TarotResultState.completed
+            ? false
+            : draw.notePromptSeen,
       ),
     );
   });
@@ -230,6 +234,32 @@ class TarotStore {
       throw StateError('20 tarot yorumu yıldızlı. Önce bir yıldızı kaldır.');
     }
     _put(data, draw.copy(starred: value));
+  });
+  Future<void> saveNote(String id, String text) => _change((data) {
+    if (text.length > 6000) throw ArgumentError('Not çok uzun.');
+    final draw = _find(data, id);
+    if (draw.result.state != TarotResultState.completed) {
+      throw StateError('Önce yorumunu oluştur.');
+    }
+    final note = text.trim();
+    if (note.isNotEmpty &&
+        !draw.starred &&
+        _draws(data).where((d) => d.starred).length >= 20) {
+      throw const NoteStarLimit(
+        '20 tarot yorumu yıldızlı. Yeni not için önce bir yıldızı kaldır. Yazdığın not bu ekranda korunuyor.',
+      );
+    }
+    _put(
+      data,
+      draw.copy(
+        personalNote: note,
+        starred: note.isNotEmpty ? true : draw.starred,
+      ),
+    );
+  });
+  Future<void> markNotePromptSeen(String id) => _change((data) {
+    final draw = _find(data, id);
+    _put(data, draw.copy(notePromptSeen: true));
   });
   Future<void> delete(String id) => _change((data) {
     final draw = _find(data, id);

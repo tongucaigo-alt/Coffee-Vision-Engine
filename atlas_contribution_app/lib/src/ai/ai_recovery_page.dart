@@ -1,3 +1,4 @@
+import '../atlas_page_layout.dart';
 import 'package:flutter/material.dart';
 import '../local_store.dart';
 import '../models.dart';
@@ -26,7 +27,7 @@ class AiRecoveryPage extends StatefulWidget {
 class _AiRecoveryPageState extends State<AiRecoveryPage> {
   late final _snapshot = widget.store.receiptSnapshot();
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => atlasScaffold(
     appBar: AppBar(title: const Text('Atlas · Kayıt kurtarma')),
     body: ListView(
       padding: const EdgeInsets.all(20),

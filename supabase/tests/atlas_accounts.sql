@@ -1,0 +1,72 @@
+begin;
+-- Synthetic Auth identities and store receipts exist only inside this rolled-back test.
+do $test$
+declare fresh uuid:=gen_random_uuid(); source uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid();
+ a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); tarot uuid:=gen_random_uuid();
+ token text:=gen_random_uuid()::text; ticket text:=gen_random_uuid()::text; fp text:=repeat('a',64);
+ ok jsonb:='{"text":"Sentetik test","model":"kimi-k3.1-pro","promptVersion":"atlas-fortune-prompt-v24","attempts":1}';
+ w jsonb; n int; denied boolean; repair uuid:=gen_random_uuid(); stale uuid:=gen_random_uuid();
+begin
+ insert into auth.users(id,is_anonymous) values(fresh,true),(source,true),(outsider,true);
+ insert into atlas_private.coffee_writer values(encode(sha256(convert_to(token,'utf8')),'hex'));
+ perform set_config('request.jwt.claim.sub',fresh::text,true);
+ w:=public.atlas_wallet(); assert (w->>'balance')::int=0 and not (w->>'gifted')::boolean;
+ perform public.atlas_reserve_reading(token,a,a,fp,'coffee',false);
+ perform public.finish_coffee(token,a,'completed',ok);
+ w:=public.atlas_wallet('gift','coffee'); assert (w->>'balance')::int=5;
+ w:=public.atlas_wallet('gift','coffee'); assert (w->>'balance')::int=5;
+ w:=public.atlas_wallet('unlock','moon'); assert (w->>'balance')::int=0 and (w->>'moon')::boolean;
+ -- Simulate the verified Auth transition for an identity new to Atlas.
+ insert into auth.identities(user_id,provider,provider_id,identity_data) values(fresh,'google',fresh::text,jsonb_build_object('sub',fresh));
+ update auth.users set is_anonymous=false where id=fresh;
+ w:=public.atlas_wallet(); assert (w->>'google')::boolean and (w->>'coffee')::boolean and (w->>'moon')::boolean;
+ perform atlas_private.credit_play(fresh,repeat('b',64),'atlas_stone_3',1);
+ perform atlas_private.credit_play(fresh,repeat('b',64),'atlas_stone_3',1);
+ w:=public.atlas_wallet(); assert (w->>'balance')::int=3;
+ perform set_config('request.jwt.claim.sub',source::text,true);
+ perform public.atlas_reserve_reading(token,b,b,fp,'coffee',false);
+ perform public.finish_coffee(token,b,'completed',ok);
+ w:=public.atlas_wallet('gift','coffee'); assert (w->>'balance')::int=5;
+ perform public.atlas_reserve_reading(token,c,c,fp,'coffee',true);
+ perform public.finish_coffee(token,c,'cancelled',null);
+ w:=public.atlas_wallet(); assert (w->>'available')::int=5;
+ perform public.atlas_reserve_reading(token,repair,repair,fp,'coffee',true);
+ perform public.finish_coffee(token,repair,'completed',ok);
+ w:=public.atlas_wallet(); assert (w->>'available')::int=4;
+ perform public.reopen_coffee(token,repair);
+ perform public.finish_coffee(token,repair,'failed',null);
+ perform public.finish_coffee(token,repair,'failed',null);
+ w:=public.atlas_wallet(); assert (w->>'available')::int=5;
+ perform public.atlas_reserve_reading(token,stale,stale,fp,'coffee',true);
+ update public.coffee_requests set queued_at=now()-interval '2 hours' where job_id=stale;
+ w:=public.atlas_wallet(); assert (w->>'available')::int=5;
+ assert (select state='failed' from public.coffee_requests where job_id=stale);
+ perform public.atlas_reserve_reading(token,tarot,tarot,fp,'tarot',false);
+ perform public.finish_coffee(token,tarot,'completed',jsonb_set(ok,'{promptVersion}','"atlas-tarot-prompt-v1"'));
+ perform atlas_private.issue_merge(source,fresh,encode(sha256(convert_to(ticket,'utf8')),'hex'));
+ -- Cancellation before completion changes no ownership or balances.
+ assert not atlas_private.can_read_reading(fresh);
+ perform set_config('request.jwt.claim.sub',outsider::text,true);
+ denied:=false;
+ begin perform public.atlas_complete_merge(ticket); exception when no_data_found then denied:=true; end;
+ assert denied;
+ perform set_config('request.jwt.claim.sub',fresh::text,true);
+ assert public.atlas_complete_merge(ticket)=fresh;
+ assert public.atlas_complete_merge(ticket)=fresh;
+ w:=public.atlas_wallet('gift','coffee');
+ assert (w->>'balance')::int=3 and (w->>'moon')::boolean and (w->>'coffee')::boolean and (w->>'tarot')::boolean;
+ -- Repeated login/merge and repeated purchases preserve the same ledger.
+ perform atlas_private.credit_play(fresh,repeat('b',64),'atlas_stone_3',1);
+ perform atlas_private.credit_play(fresh,repeat('c',64),'atlas_stone_1',1);
+ perform atlas_private.credit_play(fresh,repeat('d',64),'atlas_stone_5',1);
+ w:=public.atlas_wallet(); assert (w->>'balance')::int=9;
+ set local role authenticated;
+ select count(*) into n from public.coffee_requests where job_id in(a,b,tarot); assert n=3;
+ perform set_config('request.jwt.claim.sub',source::text,true);
+ select count(*) into n from public.coffee_requests where job_id in(a,b,tarot); assert n=0;
+ perform set_config('request.jwt.claim.sub',outsider::text,true);
+ select count(*) into n from public.coffee_requests where job_id in(a,b,tarot); assert n=0;
+ reset role;
+end $test$;
+select 'new identity, merge, cancellation, retry, free rights, gift, moon, three products and RLS passed' as verification;
+rollback;

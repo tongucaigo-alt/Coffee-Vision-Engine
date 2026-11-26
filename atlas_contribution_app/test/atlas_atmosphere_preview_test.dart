@@ -247,7 +247,9 @@ void main() {
               await t.tap(
                 find.descendant(
                   of: find.byType(NavigationBar),
-                  matching: find.text('Tarot'),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is NavigationDestination && w.label == 'Tarot',
+                  ),
                 ),
               );
               await settle(t);

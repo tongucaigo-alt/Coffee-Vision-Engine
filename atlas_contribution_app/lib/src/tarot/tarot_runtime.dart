@@ -79,9 +79,9 @@ class TarotRuntime extends ChangeNotifier {
     );
   }
 
-  Future<void> generate(String id) async {
+  Future<void> generate(String id, {bool stoneApproved = false}) async {
     if (busy(id)) return;
-    final cancellation = AiCancellation();
+    final cancellation = AiCancellation(stoneApproved: stoneApproved);
     final attempt = const Uuid().v4();
     _active[id] = (cancellation: cancellation, attemptId: attempt);
     notifyListeners(); // Synchronous guard across screens/double taps.

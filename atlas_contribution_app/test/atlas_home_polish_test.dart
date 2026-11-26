@@ -66,10 +66,16 @@ void main() {
       }
 
       Future<void> nav(String name) async {
+        if (find.byType(NavigationBar).evaluate().isEmpty) {
+          await t.pageBack();
+          await t.pumpAndSettle();
+        }
         await t.tap(
           find.descendant(
             of: find.byType(NavigationBar),
-            matching: find.text(name),
+            matching: find.byWidgetPredicate(
+              (w) => w is NavigationDestination && w.label == name,
+            ),
           ),
         );
         await flush();
@@ -94,9 +100,11 @@ void main() {
       await t.pump(const Duration(seconds: 6));
       expect(prefs.completed('coffee'), isTrue);
       await nav('Ayarlar');
+      await t.tap(find.widgetWithText(ListTile, 'Görünüm'));
+      await t.pumpAndSettle();
       expect(find.byType(SwitchListTile), findsOneWidget);
       await t.ensureVisible(find.byType(SwitchListTile));
-        await capture('on');
+      await capture('on');
       await t.tap(find.byType(SwitchListTile));
       await flush();
       expect(prefs.automaticEnabled, isFalse);
@@ -116,6 +124,8 @@ void main() {
       await t.pump(const Duration(seconds: 6));
       expect(opacity(), 0);
       await nav('Ayarlar');
+      await t.tap(find.widgetWithText(ListTile, 'Görünüm'));
+      await t.pumpAndSettle();
       await t.ensureVisible(find.byType(SwitchListTile));
       await t.tap(find.byType(SwitchListTile));
       await flush();

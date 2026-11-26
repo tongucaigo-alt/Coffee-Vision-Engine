@@ -1,3 +1,4 @@
+import '../atlas_page_layout.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -187,7 +188,7 @@ class _ReviewHubState extends State<ReviewHub> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => atlasScaffold(
     appBar: AppBar(title: const Text('Fincanı incele')),
     body: PageBody(
       children: [
@@ -411,7 +412,7 @@ class _ReviewPageState extends State<ReviewPage> {
       context,
       MaterialPageRoute<void>(
         builder: (context) => StatefulBuilder(
-          builder: (context, setLocal) => Scaffold(
+          builder: (context, setLocal) => atlasScaffold(
             appBar: AppBar(title: const Text('Görsel çağrışım adayları')),
             body: PageBody(
               children: [
@@ -562,7 +563,7 @@ class _ReviewPageState extends State<ReviewPage> {
     await Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
+        builder: (_) => atlasScaffold(
           appBar: AppBar(title: const Text('Hazırlanan AI girdisi')),
           body: PageBody(
             children: [
@@ -647,7 +648,7 @@ class _ReviewPageState extends State<ReviewPage> {
     );
     return PopScope(
       canPop: !busy,
-      child: Scaffold(
+      child: atlasScaffold(
         appBar: AppBar(title: const Text('Fincan incelemesi')),
         body: PageBody(
           children: [

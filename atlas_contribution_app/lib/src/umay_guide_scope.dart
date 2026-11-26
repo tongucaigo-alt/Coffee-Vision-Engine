@@ -16,6 +16,7 @@ class UmayGuideController extends ChangeNotifier {
   Future<void> _writes = Future.value();
   Object? _owner;
   String? _replay;
+  String? get requestedReplay => _replay;
 
   Future<void> load() => _loading ??= _load();
   Future<void> _load() async {
@@ -25,6 +26,9 @@ class UmayGuideController extends ChangeNotifier {
           await File('${directory!.path}/preferences.json').readAsString(),
         );
         if (data is Map && data['version'] == 1) {
+          // Old installations already had section onboarding. Never impose the
+          // new welcome tour on them, even if their old home tour was unseen.
+          if (data['welcomePending'] != true) shown.add('home');
           if (data['automatic'] is bool) automatic = data['automatic'] as bool;
           if (data['shown'] is List) {
             shown.addAll((data['shown'] as List).whereType<String>());
@@ -32,7 +36,26 @@ class UmayGuideController extends ChangeNotifier {
         }
       }
     } catch (_) {
-      // Missing or damaged guide preferences must never prevent app entry.
+      // Existing/corrupt preferences must not force onboarding after an update.
+      // A genuinely new guide directory is the only automatic welcome entry.
+      if (directory != null) {
+        try {
+          if (await directory!.exists()) shown.add('home');
+        } catch (_) {
+          shown.add('home');
+        }
+      }
+    }
+    // Pre-Umay users may have only the original guide's completion record.
+    try {
+      if (directory != null &&
+          await File(
+            '${directory!.parent.path}/coffee-guide/state.json',
+          ).exists()) {
+        shown.add('home');
+      }
+    } catch (_) {
+      shown.add('home');
     }
     if (_disposed) return;
     loaded = true;
@@ -40,7 +63,8 @@ class UmayGuideController extends ChangeNotifier {
   }
 
   bool shouldShow(String id) =>
-      loaded && (_replay == id || automatic && !shown.contains(id));
+      loaded &&
+      (_replay == id || id == 'home' && automatic && !shown.contains(id));
   bool owns(Object owner) => identical(_owner, owner);
   bool claim(Object owner) {
     if (_owner != null && !owns(owner)) return false;
@@ -73,9 +97,8 @@ class UmayGuideController extends ChangeNotifier {
   }
 
   Future<bool> restartAll() async {
-    shown.clear();
-    _replay = null;
-    automatic = true;
+    // Explicit replay only; keep every completed/skipped section preference.
+    _replay = 'home';
     notifyListeners();
     return _save();
   }
@@ -84,6 +107,7 @@ class UmayGuideController extends ChangeNotifier {
     final data = jsonEncode({
       'version': 1,
       'automatic': automatic,
+      'welcomePending': !shown.contains('home'),
       'shown': shown.toList()..sort(),
     });
     var success = true;
@@ -125,6 +149,16 @@ class UmayGuideScope extends StatefulWidget {
   final bool enabled;
   static UmayGuideController? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_GuideScope>()?.notifier;
+  static bool blocksPromptsOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_GuidePromptBlocker>()
+          ?.blocked ??
+      false;
+  static bool isShowingOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_GuidePromptBlocker>()
+          ?.visible ??
+      false;
   @override
   State<UmayGuideScope> createState() => _UmayGuideScopeState();
 }
@@ -157,6 +191,18 @@ class _GuideScope extends InheritedNotifier<UmayGuideController> {
 typedef UmayLessonBuilder =
     Widget Function(VoidCallback presented, ValueChanged<bool> finish);
 
+class _GuidePromptBlocker extends InheritedWidget {
+  const _GuidePromptBlocker({
+    required this.blocked,
+    required this.visible,
+    required super.child,
+  });
+  final bool blocked, visible;
+  @override
+  bool updateShouldNotify(_GuidePromptBlocker oldWidget) =>
+      blocked != oldWidget.blocked || visible != oldWidget.visible;
+}
+
 /// Explicit page ownership prevents overlapping tours and hidden-page seen flags.
 class UmayGuideOnce extends StatefulWidget {
   const UmayGuideOnce({
@@ -166,6 +212,7 @@ class UmayGuideOnce extends StatefulWidget {
     this.ready = true,
     this.lessonBuilder,
     this.onFinished,
+    this.markSeenOnFinish = false,
     super.key,
   });
   final String id;
@@ -174,6 +221,7 @@ class UmayGuideOnce extends StatefulWidget {
   final bool ready;
   final UmayLessonBuilder? lessonBuilder;
   final ValueChanged<bool>? onFinished;
+  final bool markSeenOnFinish;
   @override
   State<UmayGuideOnce> createState() => _UmayGuideOnceState();
 }
@@ -186,6 +234,7 @@ class _UmayGuideOnceState extends State<UmayGuideOnce>
       _finished = false,
       _scheduled = false,
       _resetLease = false;
+  bool _wasPresented = false;
   bool get _foreground =>
       WidgetsBinding.instance.lifecycleState == null ||
       WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -221,6 +270,7 @@ class _UmayGuideOnceState extends State<UmayGuideOnce>
   void didUpdateWidget(UmayGuideOnce old) {
     super.didUpdateWidget(old);
     if (old.id != widget.id) {
+      _wasPresented = false;
       _show = false;
       _finished = false;
       _resetLease = true;
@@ -262,10 +312,16 @@ class _UmayGuideOnceState extends State<UmayGuideOnce>
 
   void _presented() {
     if (!mounted || !_visible || !_show || !_controller!.owns(this)) return;
-    unawaited(_controller!.presented(widget.id));
+    _wasPresented = true;
+    if (!widget.markSeenOnFinish) {
+      unawaited(_controller!.presented(widget.id));
+    }
   }
 
   void _finish(bool completed) {
+    if (widget.markSeenOnFinish && _wasPresented) {
+      unawaited(_controller!.presented(widget.id));
+    }
     setState(() {
       _show = false;
       _finished = true;
@@ -305,13 +361,19 @@ class _UmayGuideOnceState extends State<UmayGuideOnce>
       }
       return widget.child;
     }
-    return UmayHomeTour(
-      enabled: active,
-      suspended: !_visible || !c.owns(this),
-      steps: widget.steps,
-      onPresented: _presented,
-      onFinish: _finish,
-      child: widget.child,
+    return _GuidePromptBlocker(
+      visible: widget.markSeenOnFinish && active && _visible && c.owns(this),
+      blocked:
+          widget.markSeenOnFinish &&
+          (active || !c.loaded || c.shouldShow(widget.id)),
+      child: UmayHomeTour(
+        enabled: active,
+        suspended: !_visible || !c.owns(this),
+        steps: widget.steps,
+        onPresented: _presented,
+        onFinish: _finish,
+        child: widget.child,
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'umay_validation_notice.dart';
 import 'dart:io';
 import 'package:coffee_camera/coffee_camera.dart';
 import 'package:flutter/foundation.dart';
@@ -136,7 +137,7 @@ class PhotoSuitabilityFailure implements Exception {
       : 'Bu karede fincanının hikâyesine ulaşamadık. Telvenin göründüğü bir fotoğrafla yeniden deneyelim.';
 }
 
-/// Inline status shared by preview and fortune pages; never a confirmation modal.
+/// Existing inline status keeps its layout; Umay presents final failures.
 class PhotoSuitabilityNotice extends StatelessWidget {
   const PhotoSuitabilityNotice({
     required this.photo,
@@ -159,7 +160,7 @@ class PhotoSuitabilityNotice extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final failure = PhotoSuitabilityFailure(photo, value!);
-    return Padding(
+    final notice = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,6 +176,11 @@ class PhotoSuitabilityNotice extends StatelessWidget {
             ),
         ],
       ),
+    );
+    return failure.retryable ? notice : UmayValidationNotice(
+      identity: '${suitabilityIdentity(photo)}:${failure.message}',
+      message: '${photo.title}: ${failure.message}',
+      child: notice,
     );
   }
 }

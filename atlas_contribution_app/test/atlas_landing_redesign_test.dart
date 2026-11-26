@@ -128,13 +128,17 @@ void main() {
           );
           await settle(t);
           final header = t.getRect(find.byType(AppBar));
-          final navigation = t.getRect(find.byType(NavigationBar));
+          final navigation = t.getRect(
+            find.byKey(const ValueKey('atlas-navigation')),
+          );
           for (final scene in ['coffee', 'tarot']) {
             if (scene == 'tarot') {
               await t.tap(
                 find.descendant(
                   of: find.byType(NavigationBar),
-                  matching: find.text('Tarot'),
+                  matching: find.byWidgetPredicate(
+                    (w) => w is NavigationDestination && w.label == 'Tarot',
+                  ),
                 ),
               );
               await settle(t);
@@ -162,7 +166,10 @@ void main() {
               resume ? findsOneWidget : findsNothing,
             );
             expect(t.getRect(find.byType(AppBar)), header);
-            expect(t.getRect(find.byType(NavigationBar)), navigation);
+            expect(
+              t.getRect(find.byKey(const ValueKey('atlas-navigation'))),
+              navigation,
+            );
             final frame = t.getRect(
               find.byKey(
                 ValueKey(

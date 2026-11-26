@@ -9,6 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:atlas_contribution_app/src/atlas_design.dart';
 import 'package:atlas_contribution_app/src/atlas_button_artwork.dart';
 import 'package:atlas_contribution_app/src/contribution_home.dart';
+import 'package:atlas_contribution_app/src/dream_stone_pages.dart';
+import 'package:atlas_contribution_app/src/dream_stone_wallet.dart';
+import 'package:atlas_contribution_app/src/theme.dart' show showNotice;
+import 'package:atlas_contribution_app/src/umay_guide_scope.dart';
 import 'package:atlas_contribution_app/src/tarot/tarot_pages.dart';
 import 'package:atlas_contribution_app/src/tarot/tarot_runtime.dart';
 import 'package:atlas_contribution_app/src/tarot/tarot_store.dart';
@@ -16,6 +20,21 @@ import 'contribution_save_status_test.dart' show MemoryStore, PausedService;
 import 'package:atlas_contribution_app/src/privacy_support.dart';
 import 'tarot_test.dart' show catalog, fixture;
 import 'atlas_button_artwork_test.dart' as button_art_test show capture;
+
+class _HeaderWallet extends Fake
+    with ChangeNotifier
+    implements DreamStoneWallet {
+  @override
+  int get balance => 0;
+
+  @override
+  bool moonOpen = false;
+
+  void unlockMoon() {
+    moonOpen = true;
+    notifyListeners();
+  }
+}
 
 void main() {
   late Directory temp;
@@ -72,7 +91,9 @@ void main() {
       () => tester.tap(
         find.descendant(
           of: find.byType(NavigationBar),
-          matching: find.text(label),
+          matching: find.byWidgetPredicate(
+            (w) => w is NavigationDestination && w.label == label,
+          ),
         ),
       ),
     );
@@ -148,6 +169,80 @@ void main() {
     });
   }
 
+  testWidgets(
+    'coffee, tarot and moon show the stone balance beside the profile',
+    (tester) async {
+      final wallet = _HeaderWallet();
+      addTearDown(wallet.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: atlasTheme(),
+          home: DreamStoneScope(
+            wallet: wallet,
+            child: ContributionHome(
+              modern: true,
+              store: source,
+              service: PausedService(source),
+              tarotPage: const SizedBox(),
+              moonPage: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      final profile = find.byTooltip('Bilgilerim');
+      final stones = find.byKey(const ValueKey('dream-stone-shop'));
+      for (final tab in ['Kahve', 'Tarot', 'Ay Işığı']) {
+        await mainTab(tester, tab);
+        expect(stones.hitTestable(), findsOneWidget);
+        expect(find.byTooltip('Rüya Taşı mağazası, bakiyen 0'), findsOneWidget);
+        expect(
+          tester.getRect(profile).right,
+          lessThanOrEqualTo(tester.getRect(stones).left),
+        );
+      }
+      final moonGuide = find.byWidgetPredicate(
+        (widget) => widget is UmayGuideOnce && widget.id == 'moon-home',
+      );
+      expect(tester.widget<UmayGuideOnce>(moonGuide).ready, isFalse);
+      wallet.unlockMoon();
+      await tester.pump();
+      expect(tester.widget<UmayGuideOnce>(moonGuide).ready, isTrue);
+      await mainTab(tester, 'Kayıtlarım');
+      expect(stones, findsNothing);
+    },
+  );
+
+  testWidgets('wallet notices show Umay inline and in the snackbar', (
+    tester,
+  ) async {
+    final wallet = _HeaderWallet();
+    addTearDown(wallet.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DreamStoneScope(
+          wallet: wallet,
+          child: const Scaffold(body: AtlasNotice('Kaydedildi')),
+        ),
+      ),
+    );
+    final notice = find.byType(AtlasNotice);
+    expect(
+      find.descendant(of: notice, matching: find.byType(UmayAlertPortrait)),
+      findsOneWidget,
+    );
+    showNotice(tester.element(notice), 'Yeniden dene.');
+    await tester.pumpAndSettle();
+    expect(find.text('Umay · Yeniden dene.'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(SnackBar),
+        matching: find.byType(UmayAlertPortrait),
+      ),
+      findsOneWidget,
+    );
+  });
+
   for (final width in [360.0, 412.0]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('same home geometry and usable actions $width/$scale', (
@@ -165,7 +260,9 @@ void main() {
           ),
           findsNothing,
         );
-        final navigation = tester.getRect(find.byType(NavigationBar));
+        final navigation = tester.getRect(
+          find.byKey(const ValueKey('atlas-navigation')),
+        );
         final header = tester.getRect(find.byType(AppBar));
         final coffeeFrame = tester.getRect(
           find.byKey(const ValueKey('atlas-home-frame')),
@@ -193,7 +290,10 @@ void main() {
         }
         await capture(tester, key, 'coffee-${width.toInt()}-${scale.toInt()}x');
         await mainTab(tester, 'Tarot');
-        expect(tester.getRect(find.byType(NavigationBar)), navigation);
+        expect(
+          tester.getRect(find.byKey(const ValueKey('atlas-navigation'))),
+          navigation,
+        );
         expect(tester.getRect(find.byType(AppBar)), header);
         expect(find.byTooltip('Bilgilerim'), findsOneWidget);
         expect(
@@ -299,7 +399,8 @@ void main() {
       expect(find.text('Burada henüz tarot kaydı yok.'), findsOneWidget);
       expect(find.byType(Scaffold), findsOneWidget);
       await mainTab(tester, 'Ayarlar');
-      await tester.ensureVisible(find.text('Gizlilik ve Destek'));
+      await tester.tap(find.widgetWithText(ListTile, 'Destek'));
+      await tester.pumpAndSettle();
       await capture(tester, key, 'settings');
       for (final label in ['Gizlilik Politikası', 'İçerik Bildir', 'Destek']) {
         await tester.ensureVisible(find.text(label));
@@ -365,15 +466,28 @@ void main() {
           widget.style!.foregroundColor!.resolve({WidgetState.selected}),
           atlasCream,
         );
-        final surfaces = find.descendant(
+        expect(widget.selected, {0});
+        final shell = find.ancestor(
           of: tabs,
-          matching: find.byType(AtlasSelectionFace),
+          matching: find.byType(AtlasJoinedSelector),
         );
+        final face = find.descendant(
+          of: shell,
+          matching: find.byWidgetPredicate(
+            (w) => w.key == const ValueKey('atlas-joined-face'),
+          ),
+        );
+        final faceBounds = tester.getRect(face);
         expect(
           tester
-              .widgetList<AtlasSelectionFace>(surfaces)
-              .map((face) => face.selected),
-          [true, false],
+              .getRect(find.descendant(of: tabs, matching: find.text('Kahve')))
+              .center
+              .dy,
+          closeTo(faceBounds.center.dy - 3, .1),
+        );
+        expect(
+          find.ancestor(of: tabs, matching: find.byType(AtlasJoinedSelector)),
+          findsOneWidget,
         );
         final filter = find.byKey(const ValueKey('history-filter-1'));
         await tester.ensureVisible(filter);
@@ -395,12 +509,7 @@ void main() {
           find.descendant(of: tabs, matching: find.text('Tarot')),
         );
         await settle(tester);
-        expect(
-          tester
-              .widgetList<AtlasSelectionFace>(surfaces)
-              .map((face) => face.selected),
-          [false, true],
-        );
+        expect(tester.widget<SegmentedButton<int>>(tabs).selected, {1});
         expect(calls, 0);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());

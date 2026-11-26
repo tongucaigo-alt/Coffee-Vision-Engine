@@ -1,7 +1,15 @@
+import '../ai/coffee_cloud.dart';
+import '../dream_stone_pages.dart';
+import '../dream_stone_wallet.dart';
+
+import '../atlas_page_layout.dart';
+import '../coffee_loading_animation.dart';
 import '../atlas_button_artwork.dart';
 import '../umay_guide_catalog.dart';
 import '../umay_guide_scope.dart';
 import 'dart:async';
+import '../reading_note.dart';
+import '../reading_speech.dart';
 import '../local_revision_cache.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -107,7 +115,15 @@ class _TarotHomePageState extends State<TarotHomePage> {
       ? _buildHome(context)
       : UmayGuideOnce(
           id: 'tarot',
-          steps: umayTarotHomeSteps,
+          steps: umayTarotStepsFor(
+            canResume:
+                _draws?.any(
+                  (draw) =>
+                      draw.spread == TarotSpread.three &&
+                      draw.result.state != TarotResultState.completed,
+                ) ==
+                true,
+          ),
           ready: _draws != null && !_busy && _error == null,
           child: _buildHome(context),
         );
@@ -337,7 +353,20 @@ class _TarotDrawPageState extends State<TarotDrawPage>
     }
   });
   Future<void> _generate() => _act(() async {
-    await widget.runtime.generate(_draw.id);
+    ReadingAccess? access;
+    if (CoffeeCloud.enabled && _draw.spread == TarotSpread.three) {
+      access = await checkReadingAccess(
+        context,
+        DreamStoneScope.read(context),
+        StoneReading.tarot,
+        confirm: true,
+      );
+      if (access == null || !mounted) return;
+    }
+    await widget.runtime.generate(
+      _draw.id,
+      stoneApproved: access == ReadingAccess.stone,
+    );
     await _reload();
     if (mounted && _draw.result.state == TarotResultState.completed) {
       setState(() => _reading = true);
@@ -394,10 +423,26 @@ class _TarotDrawPageState extends State<TarotDrawPage>
       scene: _draw.requiredCards == 3
           ? AtlasAtmosphereScene.tarotSelection
           : null,
-      child: Scaffold(
+      child: atlasScaffold(
         appBar: AppBar(
           title: Text(_draw.title),
           actions: [
+            if (!selectedAll && _draw.selected.isEmpty)
+              IconButton(
+                key: const ValueKey('tarot-reshuffle-compact'),
+                tooltip: 'Yeniden Karıştır',
+                onPressed: _locked ? null : _reshuffle,
+                icon: const Icon(Icons.shuffle),
+              ),
+            if (selectedAll && !_reading)
+              IconButton(
+                tooltip: 'Tarot hakkında',
+                icon: const Icon(Icons.info_outline),
+                onPressed: () => _showDrawInfo(
+                  'Tarot hakkında',
+                  'Tarot eğlence ve öz değerlendirme içindir. Yorum bir düşünme davetidir.',
+                ),
+              ),
             if (complete)
               IconButton(
                 key: const ValueKey('tarot-star'),
@@ -418,191 +463,594 @@ class _TarotDrawPageState extends State<TarotDrawPage>
               ),
           ],
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      !selectedAll
-                          ? 'Kapalı kartlardan ${_draw.requiredCards == 3 ? 'üçünü' : 'birini'} seç.'
-                          : !_draw.ready
-                          ? '${_draw.positions[_draw.revealed]} kartına dokunarak aç.'
-                          : 'Kartlarının hikâyesi',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 22,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _draw.spread == TarotSpread.daily
-                          ? 'Günlük odağın · ${_draw.day ?? 'Kartını sen seç'}'
-                          : 'Geçmiş · Şimdi · Olası Yön',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: atlasSageInk, height: 1.5),
-                    ),
-                    const SizedBox(height: 22),
-                    AtlasAtmosphereRegion(
-                      kind: AtlasAtmosphereRegionKind.protected,
-                      child: KeyedSubtree(
-                        key: const ValueKey('tarot-selected-slots'),
-                        child: _slots(compact: _reading && complete),
-                      ),
-                    ),
-                    if (selectedAll && !_reading) ...[
-                      const SizedBox(height: 4),
-                      _TarotMoodPicker(
-                        mood: _draw.mood,
-                        saving: _moodSaving,
-                        error: _moodError,
-                        onSelect: _setMood,
-                      ),
-                    ] else if (_reading && _draw.mood != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        'Ruh hâlin: ${_draw.mood!.label}',
-                        key: const ValueKey('tarot-mood-summary'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: atlasSageInk,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                    if (!selectedAll) ...[
-                      const SizedBox(height: 18),
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          '${_draw.selected.length} / ${_draw.requiredCards} kart seçildi',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      KeyedSubtree(
-                        key: const ValueKey('tarot-selection-deck'),
-                        child: _deck(),
-                      ),
-                      const Text(
-                        'Desteyi yana kaydır · Dokunduğun kart korunur',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: atlasSageInk,
-                          height: 1.5,
-                        ),
-                      ),
-                      if (_draw.selected.isEmpty)
-                        TextButton.icon(
-                          key: const ValueKey('tarot-reshuffle'),
-                          onPressed: _locked ? null : _reshuffle,
-                          icon: const Icon(Icons.shuffle),
-                          label: const Text('Yeniden Karıştır'),
-                        ),
-                    ],
-                    if (_draw.ready) ...[
-                      SizedBox(height: _reading ? 22 : 8),
-                      if (generating) ...[
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+        body: !_reading
+            ? _fixedDraw(context, complete: complete, generating: generating)
+            : SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 600),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            !selectedAll
+                                ? 'Kapalı kartlardan ${_draw.requiredCards == 3 ? 'üçünü' : 'birini'} seç.'
+                                : !_draw.ready
+                                ? '${_draw.positions[_draw.revealed]} kartına dokunarak aç.'
+                                : 'Kartlarının hikâyesi',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 22,
+                              height: 1.4,
                             ),
-                            SizedBox(width: 12),
-                            Flexible(child: Text('Kimi yorumunu hazırlıyor…')),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _draw.spread == TarotSpread.daily
+                                ? 'Günlük odağın · ${_draw.day ?? 'Kartını sen seç'}'
+                                : 'Geçmiş · Şimdi · Olası Yön',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: atlasSageInk,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          AtlasAtmosphereRegion(
+                            kind: AtlasAtmosphereRegionKind.protected,
+                            child: KeyedSubtree(
+                              key: const ValueKey('tarot-selected-slots'),
+                              child: _slots(compact: _reading && complete),
+                            ),
+                          ),
+                          if (selectedAll && !_reading) ...[
+                            const SizedBox(height: 4),
+                            _TarotMoodPicker(
+                              mood: _draw.mood,
+                              saving: _moodSaving,
+                              error: _moodError,
+                              onSelect: _setMood,
+                            ),
+                          ] else if (_reading && _draw.mood != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'Ruh hâlin: ${_draw.mood!.label}',
+                              key: const ValueKey('tarot-mood-summary'),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: atlasSageInk,
+                                height: 1.5,
+                              ),
+                            ),
                           ],
-                        ),
-                        TextButton(
-                          onPressed: () => widget.runtime.cancel(_draw.id),
-                          child: const Text('Yorum İşlemini İptal Et'),
-                        ),
-                      ] else if (complete && !_reading)
-                        AtlasPrimaryButton(
-                          onPressed: _locked
-                              ? null
-                              : () => setState(() => _reading = true),
-                          child: const Text('Yorumunu Oku'),
-                        )
-                      else if (!complete)
-                        AtlasPrimaryButton(
-                          key: const ValueKey('tarot-generate'),
-                          onPressed: _locked ? null : _generate,
-                          child: Text(
-                            _draw.result.state == TarotResultState.idle
-                                ? 'Yorumunu Oluştur'
-                                : 'Yeniden Dene',
-                          ),
-                        ),
-                      if (_reading && complete) ...[
-                        Container(
-                          key: const ValueKey('tarot-reading'),
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: atlasCard,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: atlasBorder),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Yorumun',
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  fontSize: 21,
+                          if (!selectedAll) ...[
+                            const SizedBox(height: 18),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                '${_draw.selected.length} / ${_draw.requiredCards} kart seçildi',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            KeyedSubtree(
+                              key: const ValueKey('tarot-selection-deck'),
+                              child: _deck(),
+                            ),
+                            const Text(
+                              'Desteyi yana kaydır · Dokunduğun kart korunur',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: atlasSageInk,
+                                height: 1.5,
+                              ),
+                            ),
+                            if (_draw.selected.isEmpty)
+                              TextButton.icon(
+                                key: const ValueKey('tarot-reshuffle'),
+                                onPressed: _locked ? null : _reshuffle,
+                                icon: const Icon(Icons.shuffle),
+                                label: const Text('Yeniden Karıştır'),
+                              ),
+                          ],
+                          if (_draw.ready) ...[
+                            SizedBox(height: _reading ? 22 : 8),
+                            if (generating) ...[
+                              Semantics(
+                                label: 'Yorum hazırlanıyor',
+                                liveRegion: true,
+                                child: CoffeeLoadingAnimation(
+                                  active: true,
+                                  reducedMotion: MediaQuery.disableAnimationsOf(
+                                    context,
+                                  ),
+                                  size: 48,
                                 ),
                               ),
-                              const SizedBox(height: 16),
-                              _TarotReadingText(_draw.result.text!),
-                              ContentReportButton(
-                                runtime: widget.runtime.reportingRuntime,
-                                sessionId: 'tarot-${_draw.id}',
-                                contentId: _draw.result.attemptId ?? _draw.id,
-                                text: _draw.result.text!,
-                                enabled: !_locked,
+                              TextButton(
+                                onPressed: () =>
+                                    widget.runtime.cancel(_draw.id),
+                                child: const Text('Yorum İşlemini İptal Et'),
+                              ),
+                            ] else if (complete && !_reading)
+                              AtlasPrimaryButton(
+                                onPressed: _locked
+                                    ? null
+                                    : () => setState(() => _reading = true),
+                                child: const Text('Yorumunu Oku'),
+                              )
+                            else if (!complete)
+                              AtlasPrimaryButton(
+                                key: const ValueKey('tarot-generate'),
+                                onPressed: _locked ? null : _generate,
+                                child: Text(
+                                  _draw.result.state == TarotResultState.idle
+                                      ? 'Yorumunu Oluştur'
+                                      : 'Yeniden Dene',
+                                ),
+                              ),
+                            if (_reading && complete) ...[
+                              Container(
+                                key: const ValueKey('tarot-reading'),
+                                padding: const EdgeInsets.all(24),
+                                decoration: BoxDecoration(
+                                  color: atlasCard,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(color: atlasBorder),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Text(
+                                      'Yorumun',
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontSize: 21,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    _TarotReadingText(_draw.result.text!),
+                                    ReadingSpeechButton(_draw.result.text!),
+                                    ContentReportButton(
+                                      runtime: widget.runtime.reportingRuntime,
+                                      sessionId: 'tarot-${_draw.id}',
+                                      contentId:
+                                          _draw.result.attemptId ?? _draw.id,
+                                      text: _draw.result.text!,
+                                      enabled: !_locked,
+                                    ),
+                                    ReadingNote(
+                                      key: ValueKey('tarot-note-${_draw.id}'),
+                                      note: _draw.personalNote,
+                                      promptPending: !_draw.notePromptSeen,
+                                      onPromptSeen: () => widget.runtime.store
+                                          .markNotePromptSeen(_draw.id),
+                                      save: (text) => widget.runtime.store
+                                          .saveNote(_draw.id, text),
+                                      onSaved: () async {
+                                        final draw = await widget.runtime.store
+                                            .get(_draw.id);
+                                        if (mounted && draw != null) {
+                                          setState(() => _draw = draw);
+                                        }
+                                      },
+                                      manageStars: () => manageNoteStars(
+                                        context,
+                                        load: () async => [
+                                          for (final draw
+                                              in await widget.runtime.store
+                                                  .draws())
+                                            if (draw.starred)
+                                              (
+                                                id: draw.id,
+                                                label:
+                                                    '${draw.title} · ${draw.createdAt}',
+                                              ),
+                                        ],
+                                        remove: (id) => widget.runtime.store
+                                            .star(id, false),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
-                          ),
-                        ),
-                      ],
-                      if (_draw.result.error != null) ...[
-                        const SizedBox(height: 12),
-                        AtlasNotice(_draw.result.error!),
-                      ],
-                      SizedBox(height: _reading ? 16 : 8),
-                      const Text(
-                        'Tarot eğlence ve öz değerlendirme içindir. Yorum bir düşünme davetidir.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: atlasSageInk,
-                          height: 1.5,
-                        ),
+                            if (_draw.result.error != null) ...[
+                              const SizedBox(height: 12),
+                              AtlasNotice(_draw.result.error!),
+                            ],
+                            SizedBox(height: _reading ? 16 : 8),
+                            const Text(
+                              'Tarot eğlence ve öz değerlendirme içindir. Yorum bir düşünme davetidir.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: atlasSageInk,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            AtlasNotice(_error!),
+                          ],
+                        ],
                       ),
-                    ],
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      AtlasNotice(_error!),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
               ),
+      ),
+    );
+  }
+
+  Widget _fixedDraw(
+    BuildContext context, {
+    required bool complete,
+    required bool generating,
+  }) => SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final compact = box.maxHeight < 620 || scale > 1.4;
+          final error = _error ?? _draw.result.error;
+          final selectedAll = _draw.selected.length == _draw.requiredCards;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                !selectedAll
+                    ? compact
+                          ? (_draw.requiredCards == 3
+                                ? 'Üç kart seç.'
+                                : 'Bir kart seç.')
+                          : 'Kapalı kartlardan ${_draw.requiredCards == 3 ? 'üçünü' : 'birini'} seç.'
+                    : !_draw.ready
+                    ? '${_draw.positions[_draw.revealed]} kartına dokunarak aç.'
+                    : compact
+                    ? 'Kartların hazır'
+                    : 'Kartlarının hikâyesi',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: compact ? 16 : 22,
+                  height: 1.3,
+                ),
+              ),
+              if (!compact) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _draw.spread == TarotSpread.daily
+                      ? 'Günlük odağın · ${_draw.day ?? 'Kartını sen seç'}'
+                      : 'Geçmiş · Şimdi · Olası Yön',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: atlasSageInk,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Expanded(
+                child: AtlasAtmosphereRegion(
+                  kind: AtlasAtmosphereRegionKind.protected,
+                  child: KeyedSubtree(
+                    key: const ValueKey('tarot-selected-slots'),
+                    child: _fixedSlots(context, compact: compact),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              if (!selectedAll) ...[
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '${_draw.selected.length} / ${_draw.requiredCards} kart seçildi',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                KeyedSubtree(
+                  key: const ValueKey('tarot-selection-deck'),
+                  child: _deck(height: compact ? 168 : 220),
+                ),
+                if (!compact)
+                  const Text(
+                    'Desteyi yana kaydır · Dokunduğun kart korunur',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: atlasSageInk,
+                      height: 1.5,
+                    ),
+                  ),
+              ] else if (compact)
+                OutlinedButton.icon(
+                  key: const ValueKey('tarot-mood-open'),
+                  onPressed: _openMoodPicker,
+                  icon: const Icon(
+                    Icons.sentiment_satisfied_alt_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _draw.mood == null ? 'Ruh hâli seç' : _draw.mood!.label,
+                  ),
+                )
+              else
+                _TarotMoodPicker(
+                  mood: _draw.mood,
+                  saving: _moodSaving,
+                  error: _moodError,
+                  onSelect: _setMood,
+                ),
+              const SizedBox(height: 6),
+              if (selectedAll)
+                SizedBox(
+                  key: const ValueKey('tarot-action-area'),
+                  height: math.max(72, 48 * scale),
+                  child: Center(
+                    child: !_draw.ready
+                        ? null
+                        : generating
+                        ? Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Semantics(
+                                label: 'Yorum hazırlanıyor',
+                                liveRegion: true,
+                                child: CoffeeLoadingAnimation(
+                                  key: const ValueKey('tarot-loading'),
+                                  active: true,
+                                  reducedMotion: MediaQuery.disableAnimationsOf(
+                                    context,
+                                  ),
+                                  size: 48,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: TextButton(
+                                  key: const ValueKey('tarot-cancel'),
+                                  onPressed: () =>
+                                      widget.runtime.cancel(_draw.id),
+                                  child: const Text('İptal Et'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : AtlasPrimaryButton(
+                            key: ValueKey(
+                              complete ? 'tarot-read' : 'tarot-generate',
+                            ),
+                            onPressed: _locked
+                                ? null
+                                : complete
+                                ? () => setState(() => _reading = true)
+                                : _generate,
+                            child: Text(
+                              complete
+                                  ? 'Yorumunu Oku'
+                                  : _draw.result.state == TarotResultState.idle
+                                  ? 'Yorumunu Oluştur'
+                                  : 'Yeniden Dene',
+                            ),
+                          ),
+                  ),
+                ),
+              SizedBox(
+                key: const ValueKey('tarot-status-area'),
+                height: 48,
+                child: error == null
+                    ? null
+                    : Semantics(
+                        liveRegion: true,
+                        label: error,
+                        child: AtlasOriginalButtons(
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                            ),
+                            onPressed: () =>
+                                _showDrawInfo('İşlem tamamlanamadı', error),
+                            icon: const Icon(Icons.info_outline, size: 18),
+                            label: const Text(
+                              'İşlem tamamlanamadı · Ayrıntı',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              if (!compact && selectedAll)
+                const Text(
+                  'Tarot eğlence ve öz değerlendirme içindir. Yorum bir düşünme davetidir.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: atlasSageInk,
+                    height: 1.5,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+
+  Future<void> _showDrawInfo(String title, String text) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(text),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Tamam'),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _openMoodPicker() => showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AtlasAlignedButtons(
+      child: StatefulBuilder(
+        builder: (context, update) => Dialog(
+          insetPadding: const EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _TarotMoodPicker(
+                  mood: _draw.mood,
+                  saving: _moodSaving,
+                  error: _moodError,
+                  onSelect: (mood) async {
+                    final saving = _setMood(mood);
+                    update(() {});
+                    await saving;
+                    if (context.mounted) update(() {});
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Tamam'),
+                ),
+              ],
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _fixedSlots(
+    BuildContext context, {
+    required bool compact,
+  }) => LayoutBuilder(
+    builder: (context, box) {
+      final count = _draw.requiredCards;
+      final cell = (box.maxWidth - (count - 1) * 8) / count;
+      final scaler = MediaQuery.textScalerOf(context);
+      final style = DefaultTextStyle.of(context).style.merge(
+        const TextStyle(fontSize: 12, height: 1.4, color: atlasSageInk),
+      );
+      String caption(int i) => i < _draw.revealed
+          ? '${_draw.chosen[i].card.name} · ${_draw.chosen[i].reversed ? 'Ters' : 'Düz'}'
+          : '';
+      double measure(String text, int? maxLines) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: maxLines,
+        )..layout(maxWidth: cell);
+        return painter.height;
+      }
+
+      final positionsHeight = List.generate(
+        count,
+        (i) => measure(_draw.positions[i], compact ? 1 : null),
+      ).reduce(math.max);
+      final captionHeight = List.generate(
+        count,
+        (i) => i >= _draw.selected.length
+            ? 0.0
+            : compact
+            ? measure(_draw.chosen[i].card.name, 1)
+            : measure(_draw.chosen[i].card.name, null) +
+                  4 +
+                  measure('Ters', 1) +
+                  8,
+      ).reduce(math.max);
+      final artHeight = math.max(
+        0.0,
+        math.min(
+          box.maxHeight - positionsHeight - captionHeight - 12,
+          math.min(cell * 1.5, count == 1 ? 288.0 : 216.0),
+        ),
+      );
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          for (var i = 0; i < count; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: positionsHeight,
+                    child: Center(
+                      child: Text(
+                        _draw.positions[i],
+                        textAlign: TextAlign.center,
+                        style: style,
+                        maxLines: compact ? 1 : null,
+                        overflow: compact ? TextOverflow.ellipsis : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    height: artHeight,
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 2 / 3,
+                        child: _slotArtwork(i, count),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: captionHeight,
+                    child: Tooltip(
+                      message: caption(i),
+                      child: compact
+                          ? Text(
+                              caption(i),
+                              textAlign: TextAlign.center,
+                              style: style,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )
+                          : i >= _draw.revealed
+                          ? const SizedBox.shrink()
+                          : Column(
+                              children: [
+                                Text(
+                                  _draw.chosen[i].card.name,
+                                  textAlign: TextAlign.center,
+                                  style: style,
+                                ),
+                                const SizedBox(height: 4),
+                                _TarotBadge(
+                                  _draw.chosen[i].reversed ? 'Ters' : 'Düz',
+                                  copper: _draw.chosen[i].reversed,
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
 
   Widget _slots({bool compact = false}) => LayoutBuilder(
     builder: (context, constraints) {
@@ -778,7 +1226,7 @@ class _TarotDrawPageState extends State<TarotDrawPage>
           ),
   );
 
-  Widget _deck() => AnimatedBuilder(
+  Widget _deck({double height = 220}) => AnimatedBuilder(
     animation: _shuffle,
     builder: (context, child) => Transform.translate(
       offset: Offset(
@@ -790,6 +1238,7 @@ class _TarotDrawPageState extends State<TarotDrawPage>
     child: AtlasAtmosphereRegion(
       kind: AtlasAtmosphereRegionKind.hero,
       child: _TarotSelectionDeck(
+        height: height,
         controller: _scroll,
         selected: _draw.selected.toSet(),
         locked: _locked,
@@ -1121,7 +1570,7 @@ class _TarotHistoryPageState extends State<TarotHistoryPage>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Wrap(
-                  spacing: 8,
+                  spacing: 2,
                   children: [
                     atlasChoiceChip(
                       key: const ValueKey('tarot-history-filter-0'),
@@ -1310,7 +1759,7 @@ class _TarotHistoryPageState extends State<TarotHistoryPage>
     );
     return widget.embedded
         ? content
-        : Scaffold(
+        : atlasScaffold(
             appBar: AppBar(title: const Text('Tarot Geçmişi')),
             body: content,
           );

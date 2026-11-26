@@ -69,6 +69,46 @@ Future<void> capture(WidgetTester t, GlobalKey key, String name) async {
 }
 
 void main() {
+  for (final explicit in [false, true]) {
+    testWidgets(
+      'caption and icon share the visible face centre, explicit padding $explicit',
+      (t) async {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: atlasTheme(),
+            home: AtlasAlignedButtons(
+              child: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 240,
+                    child: FilledButton.icon(
+                      key: const ValueKey('aligned-test'),
+                      onPressed: () {},
+                      style: explicit
+                          ? FilledButton.styleFrom(
+                              padding: const EdgeInsets.fromLTRB(20, 10, 12, 4),
+                            )
+                          : null,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Yeni İşlem'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await ready(t);
+        final button = t.getRect(find.byKey(const ValueKey('aligned-test')));
+        final content = t
+            .getRect(find.text('Yeni İşlem'))
+            .expandToInclude(t.getRect(find.byIcon(Icons.add)));
+        expect(content.center.dx, closeTo(button.center.dx, .1));
+        expect(content.center.dy, closeTo(button.center.dy - 3, .1));
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
   setUpAll(() async {
     for (final font in {
       'Literata': 'assets/brand/Literata.ttf',
@@ -319,7 +359,7 @@ void main() {
         expect(style.backgroundColor!.resolve(states), Colors.transparent);
         expect(style.foregroundColor!.resolve(states), atlasCard);
       }
-      expect(t.getSize(selected).height, closeTo(48, .01));
+      expect(t.getSize(selected).height, closeTo(66, .01));
       await capture(t, key, 'tarot-mood-bold-selected');
       final gesture = await t.startGesture(t.getCenter(selected));
       await t.pump(const Duration(milliseconds: 50));

@@ -2,8 +2,10 @@ part of 'contribution_home.dart';
 
 extension _AtlasHomePresentation on _ContributionHomeState {
   bool get _hasTarot => widget.tarotPage != null;
-  int get _historyTab => _hasTarot ? 2 : 1;
-  int get _settingsTab => _hasTarot ? 3 : 2;
+  bool get _hasMoon => widget.moonPage != null;
+  int get _moonTab => _hasTarot ? 2 : 1;
+  int get _historyTab => (_hasTarot ? 2 : 1) + (_hasMoon ? 1 : 0);
+  int get _settingsTab => _historyTab + 1;
   bool get _atlasBusy => _busy || _sequenceRunning || _saucerChoiceOpen;
   String _photoIdentity(ContributionPhoto p) => '${p.localName}|${p.checksum}';
 
@@ -27,7 +29,7 @@ extension _AtlasHomePresentation on _ContributionHomeState {
         return;
       }
       if (draft != null && draft.photos.isNotEmpty) {
-        final choice = await showDialog<String>(
+        final choice = await showAtlasDialog<String>(
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('Yarım kalan çalışman var'),
@@ -136,6 +138,7 @@ extension _AtlasHomePresentation on _ContributionHomeState {
         else ...[
           AtlasPrimaryButton(
             key: const ValueKey('coffee-review-continue'),
+            buttonKey: const ValueKey('coffee-continue-set'),
             onPressed: disabled || !draft.cupsComplete
                 ? null
                 : draft.isSet
@@ -361,9 +364,10 @@ extension _AtlasHomePresentation on _ContributionHomeState {
     });
   }
 
-  Widget _buildAtlasContent() {
+  Widget _buildAtlasContent({bool guideBlocksBack = false}) {
     final inFlow = _flowOpen && _draft != null;
     final home = !inFlow && (_tab == 0 || (_hasTarot && _tab == 1));
+    final stones = DreamStoneScope.enabled(context);
     final theme = home
         ? atlasOriginalButtonTheme(Theme.of(context))
         : inFlow
@@ -372,6 +376,7 @@ extension _AtlasHomePresentation on _ContributionHomeState {
     final content = PopScope(
       canPop: !inFlow && _tab == 0 && widget.preparation?.active != true,
       onPopInvokedWithResult: (didPop, _) {
+        if (guideBlocksBack) return;
         if (!didPop && widget.preparation?.active == true) {
           widget.preparation!.cancel();
           return;
@@ -412,7 +417,8 @@ extension _AtlasHomePresentation on _ContributionHomeState {
         ),
         child: AtlasAtmosphereSurface(
           scene: inFlow ? AtlasAtmosphereScene.coffeePhoto : null,
-          child: Scaffold(
+          child: atlasScaffold(
+            alignButtons: !(_hasMoon && _tab == _moonTab),
             appBar: AppBar(
               automaticallyImplyLeading: false,
               toolbarHeight: inFlow
@@ -491,12 +497,15 @@ extension _AtlasHomePresentation on _ContributionHomeState {
                           ? 'Tarot'
                           : _tab == _historyTab
                           ? 'Kayıtlarım'
+                          : _hasMoon && _tab == _moonTab
+                          ? 'Ay Işığı'
                           : 'Ayarlar',
                     ),
-              actions: !inFlow && (_tab == 0 || (_hasTarot && _tab == 1))
+              actions:
+                  home || (!inFlow && stones && _hasMoon && _tab == _moonTab)
                   ? [
                       Padding(
-                        padding: const EdgeInsets.only(right: 16),
+                        padding: EdgeInsets.only(right: stones ? 2 : 16),
                         child: IconButton.filled(
                           key: const ValueKey('atlas-profile'),
                           tooltip: 'Bilgilerim',
@@ -537,6 +546,11 @@ extension _AtlasHomePresentation on _ContributionHomeState {
                           ),
                         ),
                       ),
+                      if (stones)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 12),
+                          child: Center(child: DreamStoneBalance()),
+                        ),
                     ]
                   : null,
             ),
@@ -550,40 +564,7 @@ extension _AtlasHomePresentation on _ContributionHomeState {
                       removeBottom: true,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        children: [
-                          NavigationBar(
-                            height: 76,
-                            backgroundColor: atlasCream,
-                            selectedIndex: _tab,
-                            onDestinationSelected: _atlasBusy
-                                ? null
-                                : (index) => _change(() => _tab = index),
-                            destinations: [
-                              const NavigationDestination(
-                                icon: Icon(Icons.coffee_outlined),
-                                selectedIcon: Icon(Icons.coffee),
-                                label: 'Kahve',
-                              ),
-                              if (_hasTarot)
-                                const NavigationDestination(
-                                  key: ValueKey('atlas-nav-tarot'),
-                                  icon: Icon(Icons.style_outlined),
-                                  selectedIcon: Icon(Icons.style),
-                                  label: 'Tarot',
-                                ),
-                              const NavigationDestination(
-                                key: ValueKey('atlas-nav-records'),
-                                icon: Icon(Icons.history),
-                                label: 'Kayıtlarım',
-                              ),
-                              const NavigationDestination(
-                                key: ValueKey('atlas-nav-settings'),
-                                icon: Icon(Icons.settings_outlined),
-                                label: 'Ayarlar',
-                              ),
-                            ],
-                          ),
-                        ],
+                        children: [_atlasNavigation()],
                       ),
                     ),
                   ),
@@ -593,6 +574,8 @@ extension _AtlasHomePresentation on _ContributionHomeState {
                 ? SafeArea(child: _atlasDraft())
                 : _hasTarot && _tab == 1
                 ? widget.tarotPage!
+                : _hasMoon && _tab == _moonTab
+                ? widget.moonPage!
                 : _tab == _historyTab
                 ? PageStorage(bucket: _recordsBucket, child: _atlasRecords())
                 : _tab == _settingsTab
@@ -603,6 +586,118 @@ extension _AtlasHomePresentation on _ContributionHomeState {
       ),
     );
     return content;
+  }
+
+  Widget _atlasNavigation() {
+    final labels = [
+      'Kahve',
+      if (_hasTarot) 'Tarot',
+      if (_hasMoon) 'Ay Işığı',
+      'Kayıtlarım',
+      'Ayarlar',
+    ];
+    final textStyle =
+        Theme.of(context).navigationBarTheme.labelTextStyle?.resolve({}) ??
+        const TextStyle(fontFamily: 'Plus Jakarta Sans', fontSize: 13);
+    final scale = MediaQuery.textScalerOf(context);
+    final cell = MediaQuery.sizeOf(context).width / labels.length - 16;
+    final compactLabels = labels.any((label) {
+      final painter = TextPainter(
+        text: TextSpan(text: label, style: textStyle),
+        textScaler: scale,
+        textDirection: Directionality.of(context),
+      )..layout();
+      return painter.width > cell;
+    });
+    final height = _hasMoon
+        ? 76.0 + (scale.scale(12) - 12).clamp(0, 96) * 5
+        : 76.0;
+    var captionHeight = 0.0;
+    if (compactLabels) {
+      final caption = TextPainter(
+        text: TextSpan(
+          text: labels[_tab],
+          style: textStyle.copyWith(fontSize: 14),
+        ),
+        textScaler: scale,
+        textDirection: Directionality.of(context),
+      )..layout();
+      captionHeight = (caption.height + 4).clamp(0, height - 48).toDouble();
+    }
+    return SizedBox(
+      key: const ValueKey('atlas-navigation'),
+      height: height,
+      child: Column(
+        children: [
+          Expanded(
+            child: NavigationBar(
+              labelBehavior: compactLabels
+                  ? NavigationDestinationLabelBehavior.alwaysHide
+                  : NavigationDestinationLabelBehavior.alwaysShow,
+              backgroundColor: atlasCream,
+              selectedIndex: _tab,
+              onDestinationSelected: _atlasBusy
+                  ? null
+                  : (index) => _change(() => _tab = index),
+              destinations: [
+                const NavigationDestination(
+                  key: ValueKey('atlas-nav-coffee'),
+                  icon: Icon(Icons.coffee_outlined),
+                  selectedIcon: Icon(Icons.coffee),
+                  label: 'Kahve',
+                ),
+                if (_hasTarot)
+                  const NavigationDestination(
+                    key: ValueKey('atlas-nav-tarot'),
+                    icon: Icon(Icons.style_outlined),
+                    selectedIcon: Icon(Icons.style),
+                    label: 'Tarot',
+                  ),
+                if (_hasMoon)
+                  const NavigationDestination(
+                    key: ValueKey('atlas-nav-moon'),
+                    icon: Icon(Icons.nightlight_outlined),
+                    selectedIcon: Icon(Icons.nightlight_round),
+                    label: 'Ay Işığı',
+                  ),
+                const NavigationDestination(
+                  key: ValueKey('atlas-nav-records'),
+                  icon: Icon(Icons.history),
+                  label: 'Kayıtlarım',
+                ),
+                const NavigationDestination(
+                  key: ValueKey('atlas-nav-settings'),
+                  icon: Icon(Icons.settings_outlined),
+                  label: 'Ayarlar',
+                ),
+              ],
+            ),
+          ),
+          if (compactLabels)
+            SizedBox(
+              height: captionHeight,
+              child: ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RichText(
+                    key: const ValueKey('atlas-navigation-caption'),
+                    textScaler: scale,
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      text: labels[_tab],
+                      style: textStyle.copyWith(
+                        fontSize: 14,
+                        color: atlasCoffee,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _atlasRecords() {
@@ -633,13 +728,18 @@ extension _AtlasHomePresentation on _ContributionHomeState {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: AtlasOriginalButtons(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+          child: AtlasJoinedSelector(
+            selectedIndex: _recordsSection,
             child: SegmentedButton<int>(
               key: const ValueKey('history-kind-tabs'),
               showSelectedIcon: false,
               style: ButtonStyle(
-                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+                padding: const WidgetStatePropertyAll(
+                  EdgeInsets.fromLTRB(0, 6, 0, 12),
+                ),
+                minimumSize: const WidgetStatePropertyAll(Size(48, 58)),
+                alignment: Alignment.center,
                 backgroundColor: const WidgetStatePropertyAll(
                   Colors.transparent,
                 ),
@@ -655,8 +755,11 @@ extension _AtlasHomePresentation on _ContributionHomeState {
                 for (var i = 0; i < 2; i++)
                   ButtonSegment(
                     value: i,
-                    label: AtlasSelectionFace(
-                      selected: _recordsSection == i,
+                    label: Padding(
+                      padding: EdgeInsets.only(
+                        left: i == 0 ? 6 : 0,
+                        right: i == 1 ? 6 : 0,
+                      ),
                       child: Text(i == 0 ? 'Kahve' : 'Tarot'),
                     ),
                   ),
@@ -732,7 +835,7 @@ extension _AtlasHomePresentation on _ContributionHomeState {
       );
       return;
     }
-    await showDialog<void>(
+    await showAtlasDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(label),
@@ -766,71 +869,138 @@ extension _AtlasHomePresentation on _ContributionHomeState {
     onPressed: _atlasBusy || _error != null ? null : _startNewCamera,
   );
 
-  Widget _atlasSettings() => PageBody(
-    children: [
-      const Text(
-        'Sana ait, senin kontrolünde.',
-        style: TextStyle(fontFamily: 'Literata', fontSize: 22, height: 1.4),
+  Widget _atlasSettings() => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _atlasSettingsItem(
+              guideKey: 'settings-guide',
+              icon: Icons.tune,
+              label: 'Görünüm',
+              onPressed: _atlasBusy
+                  ? null
+                  : () => _openSettingsGroup('Görünüm', [
+                      AtlasHomeHintSettings(
+                        enabled: !_atlasBusy,
+                        compact: true,
+                      ),
+                      if (widget.onOpenGuide != null)
+                        _atlasSettingsItem(
+                          icon: Icons.menu_book_outlined,
+                          label: 'Kullanım Rehberi',
+                          onPressed: _openUmayGuides,
+                        ),
+                    ]),
+            ),
+            const SizedBox(height: 8),
+            _atlasSettingsItem(
+              guideKey: 'settings-connection',
+              icon: Icons.settings_outlined,
+              label: 'Araçlar',
+              onPressed: _atlasBusy
+                  ? null
+                  : () => _openSettingsGroup('Araçlar', [
+                      if (widget.onAiSettings != null)
+                        _atlasSettingsItem(
+                          icon: Icons.science_outlined,
+                          label: playTestEnabled
+                              ? 'Atlas Test Bağlantısı'
+                              : 'AI Laboratuvarı · Test',
+                          onPressed: widget.onAiSettings,
+                        ),
+                      if (widget.onReview != null)
+                        _atlasSettingsItem(
+                          icon: Icons.manage_search,
+                          label: 'İnceleme Araçları',
+                          onPressed: widget.onReview,
+                        ),
+                      if (widget.onAiSettings == null &&
+                          widget.onReview == null)
+                        const Text('Bu sürümde ek araç bulunmuyor.'),
+                    ]),
+            ),
+            const SizedBox(height: 8),
+            _atlasSettingsItem(
+              guideKey: 'settings-privacy',
+              icon: Icons.help_outline,
+              label: 'Destek',
+              onPressed: _atlasBusy
+                  ? null
+                  : () => _openSettingsGroup('Gizlilik ve Destek', [
+                      for (final item in [
+                        (Icons.privacy_tip_outlined, 'Gizlilik Politikası'),
+                        (Icons.flag_outlined, 'İçerik Bildir'),
+                        (Icons.help_outline, 'Destek'),
+                      ])
+                        _atlasSettingsItem(
+                          icon: item.$1,
+                          label: item.$2,
+                          onPressed: () => _atlasPlaceholderInfo(item.$2),
+                        ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.info_outline, size: 18),
+                        label: const Text('Veri kullanımı'),
+                        onPressed: () => showAtlasDialog<void>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            scrollable: true,
+                            title: const Text('Sana ait, senin kontrolünde.'),
+                            content: const Text(
+                              'Fotoğrafların ve gözlemlerin bu telefonda saklanır. Fal hizmetine yalnız metinsel özet gönderilir. Yıldızsız kayıtlar da otomatik silinmez.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Tamam'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ]),
+            ),
+            if (_busy) const LinearProgressIndicator(),
+          ],
+        ),
       ),
-      const SizedBox(height: 20),
-      const AtlasNotice(
-        'Fotoğrafların ve gözlemlerin bu telefonda saklanır. Fal hizmetine yalnız metinsel özet gönderilir. Yıldızsız kayıtlar da otomatik silinmez.',
-      ),
-      const SizedBox(height: 20),
-      AtlasHomeHintSettings(enabled: !_atlasBusy),
-      const SizedBox(height: 8),
-      if (widget.onOpenGuide != null) ...[
-        _atlasSettingsItem(
-          guideKey: 'settings-guide',
-          onPressed: _atlasBusy ? null : _openUmayGuides,
-          icon: Icons.menu_book_outlined,
-          label: 'Kullanım Rehberi',
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (widget.onAiSettings != null) ...[
-        _atlasSettingsItem(
-          guideKey: 'settings-connection',
-          onPressed: _atlasBusy ? null : widget.onAiSettings,
-          icon: Icons.science_outlined,
-          label: playTestEnabled
-              ? 'Atlas Test Bağlantısı'
-              : 'AI Laboratuvarı · Test',
-        ),
-        const SizedBox(height: 8),
-      ],
-      if (widget.onReview != null) ...[
-        _atlasSettingsItem(
-          onPressed: _atlasBusy ? null : widget.onReview,
-          icon: Icons.manage_search,
-          label: 'İnceleme Araçları',
-        ),
-        const SizedBox(height: 8),
-      ],
-      const SizedBox(height: 20),
-      const Text(
-        'Gizlilik ve Destek',
-        style: TextStyle(fontFamily: 'Literata', fontSize: 18),
-      ),
-      const SizedBox(height: 8),
-      for (final item in [
-        (Icons.privacy_tip_outlined, 'Gizlilik Politikası'),
-        (Icons.flag_outlined, 'İçerik Bildir'),
-        (Icons.help_outline, 'Destek'),
-      ])
-        _atlasSettingsItem(
-          guideKey: item.$2 == 'Gizlilik Politikası'
-              ? 'settings-privacy'
-              : item.$2 == 'Destek'
-              ? 'settings-support'
-              : 'settings-report',
-          icon: item.$1,
-          label: item.$2,
-          onPressed: () => _atlasPlaceholderInfo(item.$2),
-        ),
-      if (_busy) const LinearProgressIndicator(),
-    ],
+    ),
   );
+
+  Future<void> _openSettingsGroup(String title, List<Widget> children) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => atlasScaffold(
+            appBar: AppBar(title: Text(title)),
+            body: SafeArea(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < children.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          children[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _atlasSettingsItem({
     required IconData icon,
@@ -954,12 +1124,12 @@ extension _AtlasHistoryPresentation on _ContributionHistoryState {
     children: [
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Row(
           children: [
             for (var i = 0; i < 4; i++)
               Padding(
-                padding: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.only(right: 2),
                 child: AtlasOriginalButtons(
                   child: TextButton(
                     key: ValueKey('history-filter-$i'),

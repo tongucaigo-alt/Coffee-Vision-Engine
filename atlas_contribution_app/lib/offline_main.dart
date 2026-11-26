@@ -1,6 +1,12 @@
+import 'dart:async';
+import 'src/ai/coffee_cloud.dart';
+import 'src/coffee_push.dart';
+import 'src/dream_stone_wallet.dart';
+import 'src/dream_stone_pages.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'src/contribution_home.dart';
@@ -30,6 +36,11 @@ import 'src/ai/ai_recovery_page.dart';
 import 'src/ai/record_summaries.dart';
 import 'src/tarot/tarot_runtime.dart';
 import 'src/tarot/tarot_pages.dart';
+import 'src/moon/dream_runtime.dart';
+import 'src/moon/moon_pages.dart';
+import 'src/moon/horoscope.dart';
+import 'src/user_profile_store.dart';
+import 'src/reading_speech.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,6 +99,10 @@ class _OfflineStartupAppState extends State<OfflineStartupApp> {
 
   Future<void> _load() async {
     if (_loading) return;
+    if (CoffeeCloud.enabled) {
+      unawaited(DreamStoneWallet.instance.start().catchError((Object _) {}));
+      if (CoffeeCloud.mobile) unawaited(CoffeePush.initialize());
+    }
     setState(() {
       _loading = true;
       _aiError = null;
@@ -196,6 +211,7 @@ class OfflineContributionApp extends StatelessWidget {
     this.ai,
     this.tarot,
     this.tarotError,
+    this.dream,
     this.guideStore,
     super.key,
   });
@@ -204,29 +220,45 @@ class OfflineContributionApp extends StatelessWidget {
   final AiRuntime? ai;
   final TarotRuntime? tarot;
   final String? tarotError;
+  final DreamRuntime? dream;
   final CoffeeGuideStore? guideStore;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Atlas',
+    navigatorKey: CoffeeCloud.mobile ? CoffeePush.navigator : null,
     debugShowCheckedModeBanner: false,
     theme: atlasTheme(),
-    builder: (context, child) => UmayGuideScope(
-      directory: Directory('${store.directory.parent.path}/umay-guides'),
-      // A supplied legacy presenter owns onboarding; the default uses Umay tours.
-      enabled: guideStore == null,
-      child: AtlasHomeHintScope(
-        directory: Directory(
-          '${store.directory.parent.path}/home-action-hints',
+    navigatorObservers: [readingRouteObserver],
+    locale: const Locale('tr'),
+    supportedLocales: const [Locale('tr')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    builder: (context, child) {
+      if (CoffeeCloud.mobile) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => CoffeePush.openPending(),
+        );
+      }
+      final app = UmayGuideScope(
+        directory: Directory('${store.directory.parent.path}/umay-guides'),
+        // A supplied legacy presenter owns onboarding; the default uses Umay tours.
+        enabled: guideStore == null,
+        child: AtlasHomeHintScope(
+          directory: Directory(
+            '${store.directory.parent.path}/home-action-hints',
+          ),
+          child: ai == null
+              ? child!
+              : FortunePreparationHost(
+                  controller: ai!.preparation,
+                  child: child!,
+                ),
         ),
-        child: ai == null
-            ? child!
-            : FortunePreparationHost(
-                controller: ai!.preparation,
-                child: child!,
-              ),
-      ),
-    ),
+      );
+      return CoffeeCloud.enabled
+          ? DreamStoneScope(wallet: DreamStoneWallet.instance, child: app)
+          : app;
+    },
     home: Builder(
       builder: (context) => CoffeeGuideGate(
         bypass: guideStore == null,
@@ -237,6 +269,18 @@ class OfflineContributionApp extends StatelessWidget {
             ),
         child: ContributionHome(
           modern: true,
+          moonPage: MoonEntryPage(
+            dream: dream,
+            directory: Directory('${store.directory.parent.path}/dream-local'),
+            ai: ai,
+            profile: UserProfileStore(
+              Directory('${store.directory.parent.path}/user-profile'),
+            ),
+            horoscope: HoroscopeService.forRuntime(
+              Directory('${store.directory.parent.path}/daily-horoscope'),
+              ai,
+            ),
+          ),
           onOpenGuide: () => Navigator.push<void>(
             context,
             MaterialPageRoute<void>(

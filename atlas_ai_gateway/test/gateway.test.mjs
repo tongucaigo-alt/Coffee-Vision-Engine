@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {createGateway} from '../server.mjs';
-import {validateContext,prompt,promptBytes,promptHash,messages,qualityError} from '../contract.mjs';
+import {validateContext,prompt,promptBytes,promptHash,messages,qualityError,shortFortuneContextVersion,shortFortunePrompt} from '../contract.mjs';
 
 export const context = () => ({version:'atlas-fortune-context-v1',language:'tr',status:'ready',photos:[0,1,2].map(i=>({photoNumber:i+1,surface:'cup',declaredRole:['free','handleRight','handleLeft'][i],analysisState:'complete',userObservations:[],physicalMeasurementsStatus:'available',physicalMeasurementScope:'wholeImageContentNotUserRegion',globalPhysicalMeasurements:{residuePixelCount:30,contentResidueRatio:.2,componentCount:3,candidateRelationCount:1,selectedRelationCount:0}}))});
 const text=('Belki bu dağılım sana biraz sakinlik ve düşünmek için bir alan çağrıştırıyor. ').repeat(22);
@@ -75,6 +75,111 @@ test('unknown upstream state pauses new generation rather than overlapping GPU w
   const f=await fixture(t,async()=>{throw new Error('socket reset');});
   const job=await(await f.submit(0)).json();assert.equal((await finished(f,0,job.jobId)).error,'upstream_state_unknown');
   assert.equal((await f.submit(1)).status,503);
+});
+
+test('verification-only recovers archived jobs without reserving or generating', async t => {
+  const sample = JSON.parse(readFileSync(new URL('./fixtures/fortune-v4-cases.json', import.meta.url)));
+  const body = {context:{...sample.context,version:shortFortuneContextVersion},modelAlias:'atlas',promptVersion:shortFortunePrompt.version};
+  const fingerprint = createHash('sha256').update(JSON.stringify([body.context, body.modelAlias, body.promptVersion])).digest('hex');
+  const recovered = randomUUID(), original = randomUUID();
+  let calls = 0, reservations = 0;
+  const archive = {
+    owner: async () => 'tester',
+    reserve: async () => { reservations++; },
+    findRequest: async (_, id) => id === original ? {job_id:recovered,request_hash:fingerprint} : null,
+    status: async (_, id) => id === recovered ? {state:'completed',answer:{text}} : null,
+  };
+  const f = await fixture(t, async () => { calls++; return response(); }, {testCallLimit:0,archive});
+  const caps = await (await f.request(0,'/capabilities')).json();
+  assert.equal(caps.available, false);
+  assert.equal(caps.unavailableReason, 'verification_only');
+  const fresh = await f.request(0,'/jobs','POST',body,randomUUID());
+  assert.equal(fresh.status, 503);
+  assert.deepEqual(await fresh.json(), {error:'verification_only'});
+  const replay = await f.request(0,'/jobs','POST',body,original);
+  assert.equal(replay.status, 202);
+  assert.equal((await replay.json()).jobId, recovered);
+  const changed = {...body,context:{...body.context,readingFocus:body.context.readingFocus === 'money' ? 'love' : 'money'}};
+  assert.equal((await f.request(0,'/jobs','POST',changed,original)).status, 409);
+  const saved = await (await f.request(0,'/jobs/' + recovered)).json();
+  assert.equal(saved.result.text, text);
+  assert.equal(reservations, 0);
+  assert.equal(calls, 0);
+});
+
+test('the last USB call can finish and replay; a fresh job or manual repair cannot consume another call', async t => {
+  let finish;
+  const gate = new Promise(resolve => { finish = resolve; });
+  let calls = 0;
+  const f = await fixture(t, async () => { calls++; await gate; return response(); }, {testCallLimit:1});
+  const first = await f.submit(0);
+  const {jobId} = await first.json();
+  try {
+    const caps = await (await f.request(0,'/capabilities')).json();
+    assert.equal(caps.available, false);
+    assert.equal(caps.unavailableReason, 'test_budget_exhausted');
+    assert.equal((await (await f.submit(0)).json()).jobId, jobId);
+    const fresh = await f.submit(1);
+    assert.equal(fresh.status, 503);
+    assert.deepEqual(await fresh.json(), {error:'test_budget_exhausted'});
+  } finally { finish(); }
+  assert.equal((await finished(f,0,jobId)).state, 'completed');
+  const repair = await f.request(0,'/jobs/' + jobId,'POST',{reason:'repetition'});
+  assert.equal(repair.status, 503);
+  assert.deepEqual(await repair.json(), {error:'test_budget_exhausted'});
+  assert.equal((await finished(f,0,jobId)).result.text, text.trim());
+  assert.equal(calls, 1);
+});
+
+test('automatic quality repair respects the USB budget without reporting an unknown upstream state', async t => {
+  let calls = 0;
+  const f = await fixture(t, async () => {
+    calls++;
+    return Response.json({choices:[{message:{content:'kesinlikle'},finish_reason:'stop'}]});
+  }, {testCallLimit:1});
+  const {jobId} = await (await f.submit(0)).json();
+  const result = await finished(f,0,jobId);
+  assert.equal(result.state, 'failed');
+  assert.equal(result.diagnostics.code, 'test_budget_exhausted');
+  assert.equal(result.diagnostics.attempts, 1);
+  assert.equal(calls, 1);
+});
+
+test('concurrent archive submissions share the existing reservation and cannot reserve the last call twice', async t => {
+  const sample = JSON.parse(readFileSync(new URL('./fixtures/fortune-v4-cases.json', import.meta.url)));
+  const body = {context:{...sample.context,version:shortFortuneContextVersion},modelAlias:'atlas',promptVersion:shortFortunePrompt.version};
+  const reserving = Promise.withResolvers(), release = Promise.withResolvers();
+  const requestId = randomUUID();
+  let reservations = 0, calls = 0;
+  const archive = {
+    owner: async () => 'tester',
+    reserve: async (_guest, _request, id) => {
+      reservations++;
+      reserving.resolve();
+      await release.promise;
+      return id;
+    },
+    finish: async () => {},
+  };
+  const f = await fixture(t, async () => {
+    calls++;
+    return Response.json({choices:[{message:{content:Array(80).fill('gündelik').join(' ')},finish_reason:'stop'}]});
+  }, {testCallLimit:1,archive});
+  const original = f.request(0,'/jobs','POST',body,requestId);
+  await reserving.promise;
+  const duplicate = f.request(0,'/jobs','POST',body,requestId);
+  try {
+    const second = await f.request(1,'/jobs','POST',body,randomUUID());
+    assert.equal(second.status, 503);
+    assert.equal((await second.json()).error, 'test_budget_exhausted');
+    assert.equal(calls, 0);
+    assert.equal(reservations, 1);
+  } finally { release.resolve(); }
+  const jobId = (await (await original).json()).jobId;
+  assert.equal((await (await duplicate).json()).jobId, jobId);
+  assert.equal((await finished(f,0,jobId)).state, 'completed');
+  assert.equal(calls, 1);
+  assert.equal(reservations, 1);
 });
 test('at most one quality repair, failed story never returned as a result',async t=>{
   let calls=0;

@@ -1,3 +1,4 @@
+import 'coffee_action_finder.dart';
 import 'home_action_finder.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -313,9 +314,13 @@ void main() {
         lessThanOrEqualTo(tester.getTopLeft(find.byType(NavigationBar)).dy),
       );
       expect(find.byKey(const ValueKey('atlas-home-footer')), findsNothing);
-      expect(tester.getSize(find.byType(NavigationBar)).height, 76);
       expect(
-        tester.getRect(find.byType(NavigationBar)).top - frameBounds.bottom,
+        tester.getSize(find.byKey(const ValueKey('atlas-navigation'))).height,
+        76,
+      );
+      expect(
+        tester.getRect(find.byKey(const ValueKey('atlas-navigation'))).top -
+            frameBounds.bottom,
         inInclusiveRange(0, 16),
       );
       if (scale == 1) {
@@ -324,7 +329,9 @@ void main() {
           greaterThan(tester.getRect(galleryButton).bottom),
         );
       }
-      await tester.tap(find.text('Ayarlar'));
+      await tester.tap(mainDestination('Ayarlar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Destek'));
       await tester.pumpAndSettle();
       for (final label in ['Gizlilik Politikası', 'İçerik Bildir', 'Destek']) {
         await tester.ensureVisible(find.text(label));
@@ -342,7 +349,9 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       await _snapshot(tester, 'home-footer-$suffix');
-      await tester.tap(find.text('Ayarlar').last);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'Araçlar'));
       await tester.pumpAndSettle();
       expect(find.text('İnceleme Araçları'), findsOneWidget);
       expect(find.text('Araştırma Paketini Dışa Aktar'), findsNothing);
@@ -351,7 +360,9 @@ void main() {
       await tester.ensureVisible(find.text('AI Laboratuvarı · Test'));
       expect(tester.takeException(), isNull);
       await _snapshot(tester, 'settings-$suffix');
-      await tester.tap(find.text('Kayıtlarım').last);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(mainDestination('Kayıtlarım'));
       await tester.pumpAndSettle();
       expect(find.text('Taslaklar'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -414,10 +425,11 @@ void main() {
       expect(find.text('Sen ne görüyorsun?'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _snapshot(tester, 'annotation-$scale');
-      await tester.tap(find.text('Kalanları geç'));
+      await tester.tap(await revealCoffeeAction(tester, 'Kalanları geç'));
       await tester.pumpAndSettle();
       expect(find.text('Falımı Oluştur'), findsOneWidget);
       expect(find.text('Yalnız Kaydet'), findsOneWidget);
+      await revealCoffeeAction(tester, 'İşaretler');
       expect(find.byTooltip('İşaretleri Gözden Geçir'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _snapshot(tester, 'save-$scale');
@@ -599,7 +611,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await _snapshot(tester, 'annotation-large');
-      await tester.tap(find.text('Kalanları geç'));
+      await tester.tap(await revealCoffeeAction(tester, 'Kalanları geç'));
       await tester.pumpAndSettle();
       expect(saved, hasLength(1));
       expect(saved.single.role, CaptureRole.handleLeft);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'atlas_button_artwork.dart';
 import 'cropped_photo.dart';
+import 'dream_stone_pages.dart';
 import 'models.dart';
 import 'theme.dart';
 import 'atlas_palette.dart';
@@ -235,6 +236,7 @@ class AtlasPrimaryButton extends StatelessWidget {
     required this.onPressed,
     required this.child,
     this.style,
+    this.buttonKey,
     super.key,
   }) : icon = null;
 
@@ -243,6 +245,7 @@ class AtlasPrimaryButton extends StatelessWidget {
     required Widget label,
     required this.icon,
     this.style,
+    this.buttonKey,
     super.key,
   }) : child = label;
 
@@ -250,6 +253,7 @@ class AtlasPrimaryButton extends StatelessWidget {
   final Widget child;
   final Widget? icon;
   final ButtonStyle? style;
+  final Key? buttonKey;
   static const preferredWidth = AtlasActionWidth.preferredWidth;
 
   @override
@@ -258,8 +262,14 @@ class AtlasPrimaryButton extends StatelessWidget {
     icon: icon,
     child: AtlasActionWidth(
       child: icon == null
-          ? FilledButton(onPressed: onPressed, style: style, child: child)
+          ? FilledButton(
+              key: buttonKey,
+              onPressed: onPressed,
+              style: style,
+              child: child,
+            )
           : FilledButton.icon(
+              key: buttonKey,
               onPressed: onPressed,
               style: style,
               icon: icon!,
@@ -331,7 +341,10 @@ class AtlasNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: atlasSageInk, size: 18),
+        if (DreamStoneScope.read(context) != null)
+          const UmayAlertPortrait(height: 28)
+        else
+          Icon(icon, color: atlasSageInk, size: 18),
         const SizedBox(width: 10),
         Expanded(
           child: Text(

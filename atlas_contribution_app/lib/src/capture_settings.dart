@@ -1,6 +1,15 @@
 import 'package:coffee_camera/coffee_camera.dart';
 import 'package:flutter/material.dart';
+import 'atlas_palette.dart';
 import 'models.dart';
+
+// The artwork already paints the raised cream surface and its shadow.
+const atlasCameraControlStyle = ButtonStyle(
+  backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+  overlayColor: WidgetStatePropertyAll(Colors.transparent),
+  foregroundColor: WidgetStatePropertyAll(atlasCoffee),
+  side: WidgetStatePropertyAll(BorderSide.none),
+);
 
 String cameraCaptureTitle(CaptureRole role) => switch (role) {
   CaptureRole.free => 'Telvenin en yoğun olduğu bölgeyi göster',
@@ -15,6 +24,7 @@ String cameraCaptureInstruction(CaptureRole role) => role == CaptureRole.top
 
 CoffeeCameraConfig cameraConfigForRole(CaptureRole role) => CoffeeCameraConfig(
   presentation: CoffeeCameraPresentation(
+    controlStyle: atlasCameraControlStyle,
     backgroundImage: const AssetImage('assets/brand/atlas-logo.png'),
     title: 'Fincanını Tara',
     stepLabel:
@@ -65,6 +75,7 @@ CoffeeCameraConfig cameraConfigForRole(CaptureRole role) => CoffeeCameraConfig(
 CoffeeCameraConfig cameraConfigForSaucer() => const CoffeeCameraConfig(
   showQualityScore: false,
   presentation: CoffeeCameraPresentation(
+    controlStyle: atlasCameraControlStyle,
     backgroundImage: AssetImage('assets/brand/atlas-logo.png'),
     title: 'Tabak Fotoğrafı',
     stepLabel: 'İsteğe bağlı',

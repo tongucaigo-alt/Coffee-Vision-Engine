@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'atlas_design.dart';
+import 'atlas_page_layout.dart';
 import 'atlas_button_artwork.dart';
 import 'atlas_atmosphere.dart';
 import 'coffee_controls.dart';
@@ -13,15 +14,17 @@ PhotoCrop coffeeDisplayCrop(ContributionPhoto photo) =>
     ? photo.visibleCrop
     : PhotoCrop.full;
 
-/// One geometry for review and annotation, independent of controls and selection.
+/// Photo frame and controls for review and symbol annotation.
 class CoffeePhotoLayout extends StatelessWidget {
   const CoffeePhotoLayout({
     required this.photo,
     required this.tools,
     required this.footer,
+    this.symbolLabels,
     super.key,
   });
   final Widget photo, tools, footer;
+  final Widget? symbolLabels;
   static const toolbarHeight = 80.0;
   static const topicArtworkWidth = 69.0;
   static const topicArtworkHeight = 62.0;
@@ -66,32 +69,93 @@ class CoffeePhotoLayout extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, box) {
         final large = MediaQuery.textScalerOf(context).scale(14) > 19;
-        final height = (box.maxHeight - 192).clamp(96.0, double.infinity);
-        return Stack(
-          children: [
-            Positioned(
-              top: 8,
-              left: 0,
-              right: 0,
-              height: height,
-              child: AtlasAtmosphereRegion(
-                kind: AtlasAtmosphereRegionKind.protected,
-                child: Material(
-                  key: const ValueKey('coffee-photo-frame'),
-                  color: atlasCard,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: atlasBorder),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: photo,
-                ),
+        const radius = BorderRadius.all(Radius.circular(14));
+        final frame = AtlasAtmosphereRegion(
+          kind: AtlasAtmosphereRegionKind.protected,
+          child: Material(
+            key: const ValueKey('coffee-photo-frame'),
+            color: atlasCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: const BorderSide(color: atlasBorder),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: photo,
+          ),
+        );
+        final bottom = Theme(
+          data: Theme.of(context).copyWith(
+            filledButtonTheme: FilledButtonThemeData(
+              style: Theme.of(context).filledButtonTheme.style?.copyWith(
+                minimumSize: WidgetStatePropertyAll(Size(48, large ? 88 : 48)),
               ),
             ),
+          ),
+          child: footer,
+        );
+        final height = (box.maxHeight - 192).clamp(96.0, double.infinity);
+        final toolsTop = large ? height - 60 : height + 16;
+        final footerHeight = large ? 180.0 : 112.0;
+        if (symbolLabels != null) {
+          // At large text sizes review places its tools over the bottom 68 dp
+          // of the frame. Let the controls grow and scroll at their text size.
+          final content = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: height,
+                      child: frame,
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      large ? 4 : 0,
+                      toolsTop,
+                      large ? 4 : 0,
+                      0,
+                    ),
+                    child: large
+                        ? CoffeeControlSurface(child: tools)
+                        : ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 64),
+                            child: tools,
+                          ),
+                  ),
+                ],
+              ),
+              symbolLabels!,
+            ],
+          );
+          if (box.maxHeight < footerHeight + 96) {
+            return SingleChildScrollView(
+              child: Column(children: [content, bottom]),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const ValueKey('coffee-annotation-actions'),
+                  child: content,
+                ),
+              ),
+              SizedBox(height: footerHeight, child: bottom),
+            ],
+          );
+        }
+        return Stack(
+          children: [
+            Positioned(top: 8, left: 0, right: 0, height: height, child: frame),
             Positioned(
               left: large ? 4 : 0,
               right: large ? 4 : 0,
-              top: large ? height - 60 : height + 16,
+              top: toolsTop,
               height: 64,
               child: large ? CoffeeControlSurface(child: tools) : tools,
             ),
@@ -99,19 +163,8 @@ class CoffeePhotoLayout extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              height: large ? 180 : 112,
-              child: Theme(
-                data: Theme.of(context).copyWith(
-                  filledButtonTheme: FilledButtonThemeData(
-                    style: Theme.of(context).filledButtonTheme.style?.copyWith(
-                      minimumSize: WidgetStatePropertyAll(
-                        Size(48, large ? 88 : 48),
-                      ),
-                    ),
-                  ),
-                ),
-                child: footer,
-              ),
+              height: footerHeight,
+              child: bottom,
             ),
           ],
         );
@@ -199,79 +252,202 @@ class CoffeeOverlayButton extends StatelessWidget {
   );
 }
 
-/// Keep words whole, using horizontal scrolling only when they do not fit.
-class CoffeeActionStrip extends StatelessWidget {
-  const CoffeeActionStrip(this.actions, {this.iconsAbove = false, super.key});
+Widget coffeeActionButton(
+  CoffeeAction action,
+  TextStyle style, {
+  bool above = false,
+  double iconSpacing = 4,
+  EdgeInsets padding = const EdgeInsets.fromLTRB(12, 10, 12, 16),
+  VoidCallback? callback,
+}) => Tooltip(
+  message: action.tooltip ?? action.label,
+  child: TextButton(
+    key: action.key,
+    onPressed: action.onPressed == null ? null : callback ?? action.onPressed,
+    style: TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: padding,
+      foregroundColor: atlasCoffee,
+      backgroundColor: Colors.transparent,
+      side: BorderSide.none,
+      textStyle: style,
+    ),
+    child: above && action.icon != null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              action.iconWidget ?? Icon(action.icon, size: 16),
+              SizedBox(height: iconSpacing),
+              Text(action.label, textAlign: TextAlign.center),
+            ],
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (action.icon != null) ...[
+                action.iconWidget ?? Icon(action.icon, size: 16),
+                const SizedBox(width: 4),
+              ],
+              Flexible(child: Text(action.label, textAlign: TextAlign.center)),
+            ],
+          ),
+  ),
+);
+
+/// Whole buttons, with explicit page controls when a row cannot fit.
+class CoffeeActionStrip extends StatefulWidget {
+  const CoffeeActionStrip(
+    this.actions, {
+    this.iconsAbove = false,
+    this.prioritizeFirst = false,
+    super.key,
+  });
   final List<CoffeeAction> actions;
   final bool iconsAbove;
+  final bool prioritizeFirst;
+  @override
+  State<CoffeeActionStrip> createState() => _CoffeeActionStripState();
+}
+
+class _CoffeeActionStripState extends State<CoffeeActionStrip> {
+  int _page = 0;
+
+  Future<void> _menu(TextStyle style, Iterable<CoffeeAction> actions) {
+    var chosen = false;
+    return showAtlasBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      backgroundColor: atlasCream,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final action in actions)
+                coffeeActionButton(
+                  action,
+                  style,
+                  callback: () {
+                    if (chosen ||
+                        ModalRoute.of(sheetContext)?.isCurrent != true) {
+                      return;
+                    }
+                    chosen = true;
+                    Navigator.pop(sheetContext);
+                    action.onPressed?.call();
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      final actions = widget.actions;
       if (actions.isEmpty) return const SizedBox.shrink();
-      final above =
-          iconsAbove && MediaQuery.textScalerOf(context).scale(12) <= 17;
-      final textStyle =
+      final style =
           Theme.of(
             context,
           ).textTheme.labelLarge?.merge(CoffeeActions.textStyle) ??
           CoffeeActions.textStyle;
-      final widths = actions.map((a) {
-        final text = TextPainter(
-          text: TextSpan(text: a.label, style: textStyle),
+      var captionHeight = 0.0;
+      for (final action in actions) {
+        final painter = TextPainter(
+          text: TextSpan(text: action.label, style: style),
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout();
-        return (text.width.ceilToDouble() +
-                18 +
-                (!above && a.icon != null ? 24 : 0))
-            .clamp(48.0, double.infinity);
+        captionHeight = math.max(captionHeight, painter.height);
+      }
+      final above =
+          widget.iconsAbove &&
+          (!box.hasBoundedHeight || captionHeight + 46 <= box.maxHeight + .01);
+      final widths = actions.map((action) {
+        final text = TextPainter(
+          text: TextSpan(text: action.label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        return math.max(
+          48.0,
+          text.width.ceilToDouble() +
+              24 +
+              (!above && action.icon != null ? 20 : 0),
+        );
       }).toList();
-      Widget button(CoffeeAction a) => Tooltip(
-        message: a.tooltip ?? a.label,
-        child: TextButton(
-          key: a.key,
-          onPressed: a.onPressed,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            foregroundColor: atlasCoffee,
-            backgroundColor: Colors.transparent,
-            side: BorderSide.none,
-            textStyle: textStyle,
-          ),
-          child: above && a.icon != null
-              ? Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    a.iconWidget ?? Icon(a.icon, size: 16),
-                    const SizedBox(height: 4),
-                    Text(a.label, softWrap: false),
-                  ],
-                )
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (a.icon != null) ...[
-                      a.iconWidget ?? Icon(a.icon, size: 16),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(a.label, softWrap: false),
-                  ],
-                ),
-        ),
-      );
-      final fits = widths.every((w) => w <= box.maxWidth / actions.length);
-      if (fits) {
+      final widest = widths.reduce(math.max);
+      if (widest <= box.maxWidth / actions.length) {
         return Row(
-          children: [for (final a in actions) Expanded(child: button(a))],
+          children: [
+            for (final action in actions)
+              Expanded(child: coffeeActionButton(action, style, above: above)),
+          ],
         );
       }
-      return SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      final available = box.maxWidth - 96;
+      if (widget.prioritizeFirst) {
+        return Row(
+          children: [
+            Expanded(child: coffeeActionButton(actions.first, style)),
+            IconButton(
+              tooltip: 'Diğer işlemler',
+              onPressed: () => _menu(style, actions.skip(1)),
+              icon: const Icon(Icons.more_horiz),
+            ),
+          ],
+        );
+      }
+      if (widest > available) {
+        return TextButton.icon(
+          key: const ValueKey('coffee-actions-menu'),
+          onPressed: () => _menu(style, actions),
+          icon: const Icon(Icons.more_horiz, size: 18),
+          label: const Text('İşlemler'),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+            textStyle: style,
+          ),
+        );
+      }
+      final perPage = math.max(1, (available / widest).floor());
+      final pages = (actions.length / perPage).ceil();
+      _page = _page.clamp(0, pages - 1);
+      final visible = actions.skip(_page * perPage).take(perPage);
+      return Semantics(
+        label: 'İşlemler ${_page + 1} / $pages',
         child: Row(
           children: [
-            for (var i = 0; i < actions.length; i++)
-              SizedBox(width: widths[i], child: button(actions[i])),
+            SizedBox(
+              width: 48,
+              child: IconButton(
+                key: const ValueKey('coffee-actions-previous'),
+                tooltip: 'Önceki işlemler',
+                onPressed: _page == 0 ? null : () => setState(() => _page--),
+                icon: const Icon(Icons.chevron_left),
+              ),
+            ),
+            for (final action in visible)
+              Expanded(child: coffeeActionButton(action, style, above: above)),
+            SizedBox(
+              width: 48,
+              child: IconButton(
+                key: const ValueKey('coffee-actions-next'),
+                tooltip: 'Sonraki işlemler',
+                onPressed: _page + 1 == pages
+                    ? null
+                    : () => setState(() => _page++),
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ),
           ],
         ),
       );

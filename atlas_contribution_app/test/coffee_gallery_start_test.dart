@@ -1,3 +1,4 @@
+import 'coffee_action_finder.dart';
 import 'home_action_finder.dart';
 import 'dart:async';
 import 'dart:io';
@@ -151,10 +152,12 @@ void main({Future<void> Function(String)? capture, bool device = false}) {
               find.text('Henüz fotoğraf eklemedin').hitTestable(),
               findsOneWidget,
             );
+            await revealCoffeeAction(tester, 'Galeriden fotoğraf seç');
             expect(
               find.text('Galeriden fotoğraf seç').hitTestable(),
               findsOneWidget,
             );
+            await revealCoffeeAction(tester, 'Kameraya geç');
             await tester.ensureVisible(find.text('Kameraya geç'));
             expect(find.text('Kameraya geç').hitTestable(), findsOneWidget);
             expect(
@@ -177,10 +180,12 @@ void main({Future<void> Function(String)? capture, bool device = false}) {
             await _drain(tester);
             expect(picker.calls, 2);
             expect(store.rows.single['id'], 'retained-record');
+            await revealCoffeeAction(tester, 'Kameraya geç');
             await tester.ensureVisible(find.text('Kameraya geç'));
             await tester.tap(find.text('Kameraya geç'));
             await _drain(tester);
             expect(store.draft!.isGallery, false);
+            await revealCoffeeAction(tester, 'Galeriden seç');
             expect(find.text('Galeriden seç').hitTestable(), findsOneWidget);
             await tester.tap(find.text('Galeriden seç'));
             await _drain(tester);

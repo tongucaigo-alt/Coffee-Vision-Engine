@@ -5,17 +5,23 @@ import 'package:flutter/material.dart';
 
 import 'atlas_design.dart';
 
+enum UmayPose { speaking, calm }
+
 class UmayTourStep {
   const UmayTourStep({
     required this.target,
     required this.message,
     this.fallback,
+    this.allowPartialTarget = false,
     this.radius = 18,
     this.targetLabel = 'Gösterilen tuş. Tanıtıma devam et.',
+    this.pose = UmayPose.speaking,
   });
   final String target, message, targetLabel;
   final String? fallback;
+  final bool allowPartialTarget;
   final double radius;
+  final UmayPose pose;
 }
 
 /// Explicit, user-paced tours never invoke the highlighted controls.
@@ -23,28 +29,34 @@ const umayTourSteps = <UmayTourStep>[
   UmayTourStep(
     target: 'coffee-start-camera',
     message:
-        'Ben Umay. Atlas’ı birlikte tanıyalım. Fincanının fotoğrafını buradan çekebilirsin.',
-    fallback:
-        'Ben Umay. Atlas’ı birlikte tanıyalım. Ana ekrandaki kamera tuşuyla fincanının fotoğrafını çekebilirsin.',
-    radius: 28,
-  ),
-  UmayTourStep(
-    target: 'coffee-start-gallery',
-    message: 'Hazır bir fincan fotoğrafın varsa buradan ekleyebilirsin.',
-    fallback:
-        'Hazır bir fincan fotoğrafını ana ekrandaki galeri tuşuyla ekleyebilirsin.',
+        'Ben Umay. Kamera ile fincanını çekebilir, yanındaki Galeri ile hazır fotoğrafını ekleyebilirsin.',
     radius: 28,
   ),
   UmayTourStep(
     target: 'atlas-nav-tarot',
-    message: 'Kartlarını seçmek için Tarot’a buradan geçebilirsin.',
-    fallback: 'Kartlarını seçmek için alttaki Tarot bölümüne geçebilirsin.',
+    message: 'Tarot’ta kartlarını kendin seçip açabilirsin.',
   ),
   UmayTourStep(
     target: 'atlas-nav-records',
-    message: 'Kaydettiğin kahve ve tarot fallarını burada bulabilirsin.',
+    message:
+        'Kayıtlarım’da kahve ve Tarot fallarına, yarım kalan taslaklarına dönebilirsin.',
+  ),
+  UmayTourStep(
+    target: 'atlas-nav-moon',
+    message:
+        'Ay Işığı’nda rüyalarına, dileklerine ve küçük keşiflerine yer açabilirsin.',
+  ),
+  UmayTourStep(
+    target: 'atlas-profile',
+    message:
+        'Bilgilerim’i buradan açabilirsin. Kendinle ilgili paylaşmak istediklerin burada.',
+  ),
+  UmayTourStep(
+    target: 'dream-stone-shop',
+    message:
+        'Rüya Taşı bakiyene dokununca mağaza ve kampanyalar açılır. Ayrıntılı anlatımları Ayarlar → Görünüm → Kullanım Rehberi’nde bulabilirsin.',
     fallback:
-        'Kaydettiğin fallarını alttaki Kayıtlarım bölümünde bulabilirsin.',
+        'Rüya Taşı bakiyesi etkin olduğunda ona dokunarak mağaza ve kampanyaları açabilirsin. Anlatımları Ayarlar → Görünüm → Kullanım Rehberi’nden seçebilirsin.',
   ),
 ];
 
@@ -122,11 +134,12 @@ class _UmayHomeTourState extends State<UmayHomeTour>
 
   Future<void> _prepareImages() async {
     await Future.wait([
-      for (final side in ['left', 'right'])
-        precacheImage(
-          AssetImage('assets/umay/umay-speaking-$side.png'),
-          context,
-        ),
+      for (final pose in ['speaking', 'calm'])
+        for (final side in ['left', 'right'])
+          precacheImage(
+            AssetImage('assets/umay/umay-$pose-$side.png'),
+            context,
+          ),
     ]);
     if (!mounted) return;
     setState(() => _imagesReady = true);
@@ -212,6 +225,11 @@ class _UmayHomeTourState extends State<UmayHomeTour>
             if (w is IconButton) {
               enabled ??= w.onPressed != null;
             }
+            if (w is Semantics && w.properties.enabled != null) {
+              enabled ??= w.properties.enabled;
+            }
+            if (w is InkWell) enabled ??= w.onTap != null;
+            if (w is TextField) enabled ??= w.enabled != false;
             node.visitChildren(check);
           }
 
@@ -246,7 +264,9 @@ class _UmayHomeTourState extends State<UmayHomeTour>
           }
           if (candidate.isFinite &&
               candidate.width >= full.width * .9 &&
-              candidate.height >= full.height * .9 &&
+              (candidate.height >= full.height * .9 ||
+                  widget.steps[_step].allowPartialTarget &&
+                      candidate.height >= 48) &&
               candidate.overlaps(Offset.zero & root.size)) {
             rect = candidate.intersect(Offset.zero & root.size);
             break;
@@ -358,12 +378,12 @@ class _UmayHomeTourState extends State<UmayHomeTour>
         ? step.message
         : step.fallback ?? step.message;
     final wideText = media.textScaler.scale(15) > 21 || size.width < 350;
-    final width = math.min(380.0, safe.width);
+    final width = math.min(340.0, safe.width);
     final avatarLeft = target == null || target.center.dx >= size.width / 2;
-    final bodyWidth = width - 28 - (wideText ? 0 : 86);
+    final bodyWidth = width - 20 - (wideText ? 0 : 60);
     final textStyle = Theme.of(context).textTheme.bodyMedium!.copyWith(
-      fontSize: 15,
-      height: 1.5,
+      fontSize: 14,
+      height: 1.4,
       color: atlasInk,
       fontWeight: media.boldText ? FontWeight.bold : null,
     );
@@ -372,8 +392,8 @@ class _UmayHomeTourState extends State<UmayHomeTour>
       textScaler: media.textScaler,
       textDirection: Directionality.of(context),
     )..layout(maxWidth: bodyWidth);
-    final desiredHeight =
-        painter.height + 28 + 44 + 12 + 48 + (wideText ? 20 : 0);
+    final messageHeight = painter.height;
+    final desiredHeight = messageHeight + 28 + 48 + 8 + 48 + (wideText ? 8 : 0);
     painter.dispose();
     final above = target == null ? 0.0 : target.top - 14 - safe.top;
     final below = target == null ? 0.0 : safe.bottom - target.bottom - 14;
@@ -381,9 +401,17 @@ class _UmayHomeTourState extends State<UmayHomeTour>
         target != null && above >= math.min(desiredHeight, safe.height) ||
         target != null && above >= below;
     final room = target == null ? safe.height : math.max(above, below);
+    // With the keyboard open the visible part of the writing field can fill
+    // most of the viewport. Keep its edge visible beside a readable message.
+    final compact = wideText && step.allowPartialTarget && room < desiredHeight;
+    final minimumHeight = compact
+        ? math.min(messageHeight + 24 + 48 + 4 + 48, safe.height - 48)
+        : wideText
+        ? 160.0
+        : 132.0;
     final height = math.min(
       desiredHeight,
-      math.min(safe.height, math.max(wideText ? 160.0 : 132.0, room)),
+      math.min(safe.height, math.max(minimumHeight, room)),
     );
     final left = ((target?.center.dx ?? safe.center.dx) - width / 2)
         .clamp(safe.left, safe.right - width)
@@ -406,16 +434,16 @@ class _UmayHomeTourState extends State<UmayHomeTour>
         side: const BorderSide(color: atlasBorder),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: wideText ? 64 : 44,
+              height: wideText && !compact ? 56 : 48,
               child: Row(
                 children: [
                   if (wideText) ...[
-                    _avatar(avatarLeft, 56),
+                    _avatar(avatarLeft, compact ? 40 : 48),
                     const SizedBox(width: 8),
                   ],
                   const Expanded(
@@ -436,11 +464,12 @@ class _UmayHomeTourState extends State<UmayHomeTour>
                   IconButton(
                     key: const ValueKey('umay-tour-skip'),
                     tooltip: 'Tanıtımı atla',
+                    style: _tourButtonStyle(false),
                     onPressed: () => widget.onFinish(false),
                     iconSize: 18,
                     constraints: const BoxConstraints.tightFor(
-                      width: 40,
-                      height: 44,
+                      width: 48,
+                      height: 48,
                     ),
                     padding: EdgeInsets.zero,
                     icon: const Icon(Icons.close),
@@ -462,7 +491,7 @@ class _UmayHomeTourState extends State<UmayHomeTour>
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: compact ? 4 : 8),
             Row(
               children: [
                 if (_step > 0)
@@ -470,6 +499,7 @@ class _UmayHomeTourState extends State<UmayHomeTour>
                     child: TextButton(
                       key: const ValueKey('umay-tour-back'),
                       onPressed: () => _go(_step - 1),
+                      style: _tourButtonStyle(false),
                       child: const Text('Geri'),
                     ),
                   )
@@ -479,9 +509,7 @@ class _UmayHomeTourState extends State<UmayHomeTour>
                   child: FilledButton(
                     key: const ValueKey('umay-tour-next'),
                     onPressed: () => _go(_step + 1),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
+                    style: _tourButtonStyle(true),
                     child: Text(
                       _step == widget.steps.length - 1 ? 'Bitir' : 'İleri',
                     ),
@@ -493,7 +521,7 @@ class _UmayHomeTourState extends State<UmayHomeTour>
         ),
       ),
     );
-    final avatar = _avatar(avatarLeft, 76);
+    final avatar = _avatar(avatarLeft, 52);
     return [
       const Positioned.fill(
         child: ModalBarrier(dismissible: false, color: Colors.transparent),
@@ -534,15 +562,43 @@ class _UmayHomeTourState extends State<UmayHomeTour>
               : Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (avatarLeft) ...[avatar, const SizedBox(width: 10)],
+                    if (avatarLeft) ...[avatar, const SizedBox(width: 8)],
                     Expanded(child: card),
-                    if (!avatarLeft) ...[const SizedBox(width: 10), avatar],
+                    if (!avatarLeft) ...[const SizedBox(width: 8), avatar],
                   ],
                 ),
         ),
       ),
     ];
   }
+
+  ButtonStyle _tourButtonStyle(bool primary) => ButtonStyle(
+    minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+    foregroundColor: WidgetStatePropertyAll(
+      primary ? Colors.white : atlasCoffee,
+    ),
+    backgroundColor: WidgetStatePropertyAll(
+      primary ? atlasCoffee : Colors.transparent,
+    ),
+    shape: WidgetStatePropertyAll(
+      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    side: const WidgetStatePropertyAll(BorderSide.none),
+    textStyle: const WidgetStatePropertyAll(
+      TextStyle(
+        fontFamily: 'Plus Jakarta Sans',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    backgroundBuilder: (context, states, child) =>
+        child ?? const SizedBox.shrink(),
+    foregroundBuilder: (context, states, child) =>
+        child ?? const SizedBox.shrink(),
+  );
 
   Widget _avatar(bool left, double width) => AnimatedBuilder(
     animation: _motion,
@@ -555,7 +611,7 @@ class _UmayHomeTourState extends State<UmayHomeTour>
       child: child,
     ),
     child: Image.asset(
-      'assets/umay/umay-speaking-${left ? 'right' : 'left'}.png',
+      'assets/umay/umay-${widget.steps[_step].pose.name}-${left ? 'right' : 'left'}.png',
       key: const ValueKey('umay-tour-avatar'),
       width: width,
       height: width * 1.15,

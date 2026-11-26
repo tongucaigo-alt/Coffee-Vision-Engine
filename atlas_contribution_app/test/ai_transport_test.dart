@@ -9,6 +9,118 @@ import 'ai_test.dart' show contextData;
 // Keep strict transport/quality expectations independent of laboratory defaults.
 void main() {
   test(
+    'Atlas reports paused generation at capabilities, submit and poll',
+    () async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      final prompt = FortunePrompt(
+        await File('assets/fortune-prompt-v1.json').readAsString(),
+      );
+      var failureStage = '', reason = '', requests = 0;
+      server.listen((request) async {
+        requests++;
+        await request.drain<void>();
+        final Object reply;
+        if (request.uri.path.endsWith('/capabilities')) {
+          reply = {
+            'available': failureStage != 'capabilities',
+            'unavailableReason': reason,
+            'promptVersion': prompt.version,
+            'promptHash': prompt.hash,
+            'models': ['atlas'],
+          };
+        } else if (request.method == 'POST' && failureStage == 'submit') {
+          request.response.statusCode = 503;
+          reply = {'error': reason};
+        } else if (request.method == 'POST') {
+          reply = {'jobId': 'test-job', 'serverInstanceId': 'test-instance'};
+        } else {
+          reply = {
+            'state': 'failed',
+            'serverInstanceId': 'test-instance',
+            if (failureStage == 'pollError') 'error': reason,
+            if (failureStage == 'pollDiagnostics')
+              'diagnostics': {'code': reason},
+          };
+        }
+        request.response.write(jsonEncode(reply));
+        await request.response.close();
+      });
+      final client = AiClient(
+        prompt,
+        allowLan: true,
+        createHttpClient: () =>
+            HttpClient()
+              ..connectionFactory = (uri, _, _) =>
+                  Socket.startConnect(InternetAddress.loopbackIPv4, uri.port),
+      );
+      final profile = AiProfile(
+        id: 'atlas-test',
+        name: 'Atlas',
+        url: 'http://192.168.10.1:${server.port}',
+        model: 'atlas',
+        provider: AiProvider.atlas,
+      );
+      for (final phase in [
+        'capabilities',
+        'submit',
+        'pollDiagnostics',
+        'pollError',
+      ]) {
+        failureStage = phase;
+        for (final (input, code, message) in [
+          ('verification_only', 'verification_only', 'yeni fal üretimi kapalı'),
+          ('test_budget_exhausted', 'test_budget_exhausted', 'üretim sınırına'),
+          if (phase == 'capabilities')
+            (
+              'private-upstream-info',
+              'gateway_unavailable',
+              'şu anda yeni fal üretemiyor',
+            ),
+        ]) {
+          reason = input;
+          requests = 0;
+          await expectLater(
+            client.generate(
+              profile,
+              '',
+              contextData(),
+              cancellation: AiCancellation(),
+              onStatus: (_) {},
+            ),
+            throwsA(
+              isA<AiFailure>()
+                  .having(
+                    (e) => e.message,
+                    'safe user message',
+                    allOf(
+                      contains(message),
+                      isNot(contains('LM Studio')),
+                      isNot(contains('private-upstream-info')),
+                      isNot(contains('yeniden dene')),
+                    ),
+                  )
+                  .having(
+                    (e) => safeAiDiagnostics(e.diagnostics)['code'],
+                    'saved code',
+                    code,
+                  ),
+            ),
+          );
+          expect(
+            requests,
+            phase == 'capabilities'
+                ? 1
+                : phase == 'submit'
+                ? 2
+                : 3,
+          );
+        }
+      }
+    },
+  );
+
+  test(
     'quota rejection is actionable and does not expose remote details',
     () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

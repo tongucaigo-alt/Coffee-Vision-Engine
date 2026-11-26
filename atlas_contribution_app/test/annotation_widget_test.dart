@@ -206,7 +206,9 @@ void main() {
             tester.widget<TextField>(find.byType(TextField)).controller!.text,
             isEmpty,
           );
-          await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Öne çıkan'));
+          await tester.ensureVisible(
+            find.widgetWithText(ChoiceChip, 'Öne çıkan'),
+          );
           await tester.pumpAndSettle();
           await tester.tap(find.widgetWithText(ChoiceChip, 'Öne çıkan'));
           await tester.pumpAndSettle();
@@ -218,7 +220,7 @@ void main() {
                   of: find.byType(LabelPicker),
                   matching: find.byType(Scrollable),
                 )
-                .first,
+                .last,
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);

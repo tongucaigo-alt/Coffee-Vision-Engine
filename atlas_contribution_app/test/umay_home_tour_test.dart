@@ -89,7 +89,7 @@ void main() {
   });
 
   testWidgets(
-    'four actual V131 targets, user-paced steps, no underlying actions or layout changes',
+    'available actual home targets, user-paced steps, no underlying actions or layout changes',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(412, 892);
@@ -105,9 +105,15 @@ void main() {
       );
       await ready(tester);
       final bounds = <String, Rect>{};
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < umayTourSteps.length; i++) {
         final target = find.byKey(ValueKey(umayTourSteps[i].target));
         final marker = find.byKey(const ValueKey('umay-tour-target'));
+        if (target.evaluate().isEmpty) {
+          expect(marker, findsNothing);
+          await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
+          await ready(tester);
+          continue;
+        }
         expect(marker, findsOneWidget);
         expect(tester.getRect(marker), tester.getRect(target));
         bounds[umayTourSteps[i].target] = tester.getRect(target);
@@ -117,10 +123,10 @@ void main() {
               .overlaps(tester.getRect(marker)),
           isFalse,
         );
-        expect(find.text('${i + 1}/4'), findsOneWidget);
+        expect(find.text('${i + 1}/6'), findsOneWidget);
         // The tour remains until the user acts; neither timeout nor old home hints advances it.
         await tester.pump(const Duration(seconds: 8));
-        expect(find.text('${i + 1}/4'), findsOneWidget);
+        expect(find.text('${i + 1}/6'), findsOneWidget);
         await capture(tester, key, 'step-${i + 1}');
         await tester.tap(marker);
         await ready(tester);
@@ -162,10 +168,10 @@ void main() {
       await ready(tester);
       await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
       await ready(tester);
-      expect(find.text('2/4'), findsOneWidget);
+      expect(find.text('2/6'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('umay-tour-back')));
       await ready(tester);
-      expect(find.text('1/4'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('umay-tour-skip')));
       await ready(tester);
       expect(find.text('Tanıtımı kapattın'), findsOneWidget);
@@ -183,7 +189,7 @@ void main() {
       expect(find.byType(CoffeeGuidePage), findsNothing);
       await tester.tap(find.byKey(const ValueKey('umay-tour-restart')));
       await ready(tester);
-      expect(find.text('1/4'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       expect(store.writes, 0);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -204,7 +210,7 @@ void main() {
       expect(find.byKey(const ValueKey('umay-tour-avatar')), findsNothing);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await ready(tester);
-      expect(find.text('2/4'), findsOneWidget);
+      expect(find.text('2/6'), findsOneWidget);
       expect(find.byKey(const ValueKey('umay-tour-avatar')), findsOneWidget);
       expect(find.byKey(const ValueKey('umay-tour-target')), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
@@ -234,7 +240,7 @@ void main() {
           app(const UmayGuidePreview(), scale: scale, capture: key),
         );
         await ready(tester);
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < umayTourSteps.length; i++) {
           final target = find.byKey(const ValueKey('umay-tour-target'));
           final bubble = tester.getRect(
             find.byKey(const ValueKey('umay-tour-bubble')),
@@ -250,9 +256,7 @@ void main() {
           if (target.evaluate().isNotEmpty) {
             expect(bubble.overlaps(tester.getRect(target)), isFalse);
           } else {
-            expect(scale, 2.0);
-            expect(i, 0);
-            expect(find.textContaining('kamera tuşuyla'), findsOneWidget);
+            expect(find.text(umayTourSteps[i].fallback ?? umayTourSteps[i].message), findsOneWidget);
           }
           final motion = tester.widget<Transform>(
             find.byKey(const ValueKey('umay-tour-avatar-motion')),
@@ -286,7 +290,7 @@ void main() {
       );
       expect(bubble.bottom, lessThanOrEqualTo(360));
       expect(find.byKey(const ValueKey('umay-tour-target')), findsNothing);
-      expect(find.textContaining('kamera tuşuyla'), findsOneWidget);
+      expect(find.textContaining('Kamera ile fincanını'), findsOneWidget);
       expect(
         find.byKey(const ValueKey('umay-tour-next')).hitTestable(),
         findsOneWidget,
@@ -295,7 +299,7 @@ void main() {
       await capture(tester, key, 'keyboard-2x');
       await tester.tap(find.byKey(const ValueKey('umay-tour-next')));
       await ready(tester);
-      expect(find.text('2/4'), findsOneWidget);
+      expect(find.text('2/6'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

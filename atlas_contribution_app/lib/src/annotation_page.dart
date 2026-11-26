@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'atlas_button_artwork.dart';
 import 'dart:math' as math;
 import 'dart:async';
@@ -54,6 +55,11 @@ class AnnotationPage extends StatefulWidget {
 }
 
 class _AnnotationPageState extends State<AnnotationPage> {
+  final _lastSymbolKey = GlobalKey();
+  final _frameKey = GlobalKey();
+  Timer? _markHintTimer;
+  bool _showMarkHint = false;
+
   late ContributionPhoto _photo = widget.photo;
   // Keep the view stable while editing. Existing annotations outside a crop
   // require the full image; they must not disappear or be clipped on save.
@@ -137,6 +143,7 @@ class _AnnotationPageState extends State<AnnotationPage> {
   void _pointerDown(PointerDownEvent event) {
     if (_saving || _viewport.isEmpty) return;
     setState(() {
+      _showMarkHint = false;
       if (_pointers.isEmpty) {
         _beforeBox = _box;
         _beforeEditingId = _editingId;
@@ -322,6 +329,7 @@ class _AnnotationPageState extends State<AnnotationPage> {
   @override
   void dispose() {
     _highlightTimer?.cancel();
+    _markHintTimer?.cancel();
     _transform.dispose();
     super.dispose();
   }
@@ -359,7 +367,20 @@ class _AnnotationPageState extends State<AnnotationPage> {
         label: label == 'uncertain' ? null : label,
       ),
     );
-    await _persist(_photo.annotated(regions, PhotoDecision.marked));
+    final saved = await _persist(
+      _photo.annotated(regions, PhotoDecision.marked),
+    );
+    if (saved && mounted && widget.modern && regions.length > 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _lastSymbolKey.currentContext;
+        if (mounted && target != null) {
+          Scrollable.ensureVisible(
+            target,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+        }
+      });
+    }
   }
 
   Future<void> _decision(PhotoDecision decision) async {
@@ -547,152 +568,134 @@ class _AnnotationPageState extends State<AnnotationPage> {
       );
     },
   );
-  Widget _selectedName(
-    RegionAnnotation region,
-    BoxConstraints constraints,
-  ) => ValueListenableBuilder<Matrix4>(
-    valueListenable: _transform,
-    builder: (context, matrix, _) {
-      final ratio = _displayCrop.aspectRatio(_photo.width, _photo.height);
-      final width = math.min(
-        constraints.maxWidth,
-        constraints.maxHeight * ratio,
-      );
-      final size = Size(width, width / ratio);
-      final origin = Offset(
-        (constraints.maxWidth - width) / 2,
-        (constraints.maxHeight - size.height) / 2,
-      );
-      final visible = Rect.fromLTWH(
-        origin.dx,
-        origin.dy,
-        size.width,
-        size.height,
-      ).deflate(2);
-      final style = DefaultTextStyle.of(context).style.merge(
-        const TextStyle(
-          fontFamily: 'Plus Jakarta Sans',
-          fontSize: 14,
-          height: 1.3,
-          color: atlasCoffee,
-          fontWeight: FontWeight.w700,
-        ),
-      );
-      final text = TextPainter(
-        text: TextSpan(text: region.title, style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout(maxWidth: math.max(1, visible.width - 16));
-      final labelSize = Size(
-        math.min(visible.width, text.width.ceilToDouble() + 14),
-        text.height.ceilToDouble() + 8,
-      );
-      final box = _box ?? _displayCrop.toDisplayBox(region.box);
-      final transformed = MatrixUtils.transformRect(
-        matrix,
-        _boxRect(box, size),
-      ).shift(origin);
-      final obstacles = <Rect>[
-        Rect.fromLTWH(
-          constraints.maxWidth - 56,
-          constraints.maxHeight -
-              (MediaQuery.textScalerOf(context).scale(14) > 19 ? 80 : 8) -
-              48,
-          48,
-          48,
-        ),
-        if (widget.navigation != null) ...[
-          Rect.fromLTWH(0, constraints.maxHeight / 2 - 24, 48, 48),
-          Rect.fromLTWH(
-            constraints.maxWidth - 48,
-            constraints.maxHeight / 2 - 24,
-            48,
-            48,
-          ),
-          Rect.fromLTWH(
-            56,
-            constraints.maxHeight -
-                (MediaQuery.textScalerOf(context).scale(14) > 19 ? 128 : 56),
-            constraints.maxWidth - 112,
-            48,
-          ),
-        ],
-        if (MediaQuery.textScalerOf(context).scale(14) > 19)
-          Rect.fromLTWH(
-            0,
-            constraints.maxHeight - 68,
+  Widget _selectedName(RegionAnnotation region, BoxConstraints constraints) =>
+      ValueListenableBuilder<Matrix4>(
+        valueListenable: _transform,
+        builder: (context, matrix, _) {
+          final ratio = _displayCrop.aspectRatio(_photo.width, _photo.height);
+          final width = math.min(
             constraints.maxWidth,
-            68,
-          ),
-        for (var i = 0; i < 4; i++)
-          MatrixUtils.transformRect(
+            constraints.maxHeight * ratio,
+          );
+          final size = Size(width, width / ratio);
+          final origin = Offset(
+            (constraints.maxWidth - width) / 2,
+            (constraints.maxHeight - size.height) / 2,
+          );
+          final visible = Rect.fromLTWH(
+            origin.dx,
+            origin.dy,
+            size.width,
+            size.height,
+          ).deflate(2);
+          final style = DefaultTextStyle.of(context).style.merge(
+            const TextStyle(
+              fontFamily: 'Plus Jakarta Sans',
+              fontSize: 14,
+              height: 1.3,
+              color: atlasCoffee,
+              fontWeight: FontWeight.w700,
+            ),
+          );
+          final text = TextPainter(
+            text: TextSpan(text: region.title, style: style),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: math.max(1, visible.width - 16));
+          final labelSize = Size(
+            math.min(visible.width, text.width.ceilToDouble() + 14),
+            text.height.ceilToDouble() + 8,
+          );
+          final box = _box ?? _displayCrop.toDisplayBox(region.box);
+          final transformed = MatrixUtils.transformRect(
             matrix,
-            _cornerRect(box, i, size),
-          ).shift(origin),
-      ];
-      Rect candidate(Offset at) => Rect.fromLTWH(
-        at.dx.clamp(
-          visible.left,
-          math.max(visible.left, visible.right - labelSize.width),
-        ),
-        at.dy.clamp(
-          visible.top,
-          math.max(visible.top, visible.bottom - labelSize.height),
-        ),
-        labelSize.width,
-        labelSize.height,
-      );
-      final candidates = <Rect>[
-        candidate(
-          Offset(transformed.left, transformed.top - labelSize.height - 26),
-        ),
-        candidate(Offset(transformed.left, transformed.bottom + 26)),
-        candidate(Offset(transformed.right + 26, transformed.center.dy)),
-        candidate(
-          Offset(
-            transformed.left - labelSize.width - 26,
-            transformed.center.dy,
-          ),
-        ),
-        for (var row = 0; row < 6; row++)
-          for (var col = 0; col < 4; col++)
+            _boxRect(box, size),
+          ).shift(origin);
+          final bottomControlY =
+              constraints.maxHeight -
+              (MediaQuery.textScalerOf(context).scale(14) > 19 ? 128 : 56);
+          final obstacles = <Rect>[
+            Rect.fromLTWH(constraints.maxWidth - 56, bottomControlY, 48, 48),
+            if (widget.navigation != null) ...[
+              Rect.fromLTWH(0, constraints.maxHeight / 2 - 24, 48, 48),
+              Rect.fromLTWH(
+                constraints.maxWidth - 48,
+                constraints.maxHeight / 2 - 24,
+                48,
+                48,
+              ),
+              Rect.fromLTWH(56, bottomControlY, constraints.maxWidth - 112, 48),
+            ],
+            for (var i = 0; i < 4; i++)
+              MatrixUtils.transformRect(
+                matrix,
+                _cornerRect(box, i, size),
+              ).shift(origin),
+          ];
+          Rect candidate(Offset at) => Rect.fromLTWH(
+            at.dx.clamp(
+              visible.left,
+              math.max(visible.left, visible.right - labelSize.width),
+            ),
+            at.dy.clamp(
+              visible.top,
+              math.max(visible.top, visible.bottom - labelSize.height),
+            ),
+            labelSize.width,
+            labelSize.height,
+          );
+          final candidates = <Rect>[
+            candidate(
+              Offset(transformed.left, transformed.top - labelSize.height - 26),
+            ),
+            candidate(Offset(transformed.left, transformed.bottom + 26)),
+            candidate(Offset(transformed.right + 26, transformed.center.dy)),
             candidate(
               Offset(
-                visible.left + col * math.max(0, width - labelSize.width) / 3,
-                visible.top +
-                    row * math.max(0, size.height - labelSize.height) / 5,
+                transformed.left - labelSize.width - 26,
+                transformed.center.dy,
               ),
             ),
-      ];
-      double overlap(Rect rect) => obstacles.fold(0.0, (sum, obstacle) {
-        final intersection = rect.intersect(obstacle);
-        return sum +
-            (intersection.isEmpty
-                ? 0
-                : intersection.width * intersection.height);
-      });
-      var best = candidates.first;
-      for (final rect in candidates) {
-        if (overlap(rect) < overlap(best)) best = rect;
-        if (overlap(best) == 0) break;
-      }
-      return Positioned.fromRect(
-        rect: best,
-        child: IgnorePointer(
-          child: Container(
-            key: const ValueKey('coffee-selected-name'),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: atlasCream,
-              border: Border.all(color: atlasSage),
-              borderRadius: BorderRadius.circular(6),
+            for (var row = 0; row < 6; row++)
+              for (var col = 0; col < 4; col++)
+                candidate(
+                  Offset(
+                    visible.left +
+                        col * math.max(0, width - labelSize.width) / 3,
+                    visible.top +
+                        row * math.max(0, size.height - labelSize.height) / 5,
+                  ),
+                ),
+          ];
+          double overlap(Rect rect) => obstacles.fold(0.0, (sum, obstacle) {
+            final intersection = rect.intersect(obstacle);
+            return sum +
+                (intersection.isEmpty
+                    ? 0
+                    : intersection.width * intersection.height);
+          });
+          var best = candidates.first;
+          for (final rect in candidates) {
+            if (overlap(rect) < overlap(best)) best = rect;
+            if (overlap(best) == 0) break;
+          }
+          return Positioned.fromRect(
+            rect: best,
+            child: IgnorePointer(
+              child: Container(
+                key: const ValueKey('coffee-selected-name'),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: atlasCream,
+                  border: Border.all(color: atlasSage),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(region.title, style: style),
+              ),
             ),
-            child: Text(region.title, style: style),
-          ),
-        ),
+          );
+        },
       );
-    },
-  );
 
   Future<void> _remove(RegionAnnotation region) async {
     final remaining = _photo.regions.where((r) => r.id != region.id).toList();
@@ -919,20 +922,102 @@ class _AnnotationPageState extends State<AnnotationPage> {
     },
   );
 
-  void _selectMode(bool mode) => setState(() {
-    _abortGesture();
-    _markMode = mode;
-  });
+  void _showPhoto() {
+    final frame = _frameKey.currentContext;
+    if (frame != null) {
+      final scroll = Scrollable.of(frame).position;
+      scroll.jumpTo(scroll.minScrollExtent);
+    }
+  }
+
+  void _selectMode(bool mode, {bool showHint = false}) {
+    _markHintTimer?.cancel();
+    setState(() {
+      _abortGesture();
+      _markMode = mode;
+      _showMarkHint = showHint;
+    });
+    if (showHint) {
+      _showPhoto();
+      _markHintTimer = Timer(const Duration(seconds: 3), () {
+        setState(() => _showMarkHint = false);
+      });
+    }
+  }
+
+  Widget _symbolChip(RegionAnnotation region) => atlasChoiceChip(
+    key: ValueKey('coffee-region-${region.id}'),
+    showCheckmark: false,
+    avatar: LabelIcon(region.label, size: 20),
+    label: Text(region.title),
+    selected: _editingId == region.id,
+    onSelected: _saving
+        ? null
+        : (isSelected) => setState(() {
+            _abortGesture();
+            if (!isSelected) {
+              _clearSelection();
+              return;
+            }
+            _showPhoto();
+            _editingId = region.id;
+            _box = _displayCrop.toDisplayBox(region.box);
+            _markMode = true;
+            _highlight = true;
+            _highlightTimer?.cancel();
+            _highlightTimer = Timer(const Duration(milliseconds: 350), () {
+              if (mounted) {
+                setState(() => _highlight = false);
+              }
+            });
+          }),
+  );
 
   Widget _modernBody() {
     final selected = _photo.regions
         .where((r) => r.id == _editingId)
         .firstOrNull;
     final large = MediaQuery.textScalerOf(context).scale(14) > 19;
+    final actionStyle =
+        Theme.of(
+          context,
+        ).textTheme.labelLarge?.merge(CoffeeActions.textStyle) ??
+        CoffeeActions.textStyle;
+    final photoActions = [
+      if (selected == null)
+        CoffeeAction(
+          'Sembol işaretle',
+          _saving ? null : () => _selectMode(true, showHint: true),
+          icon: LucideIcons.scan,
+          key: const ValueKey('coffee-symbol-seen'),
+        )
+      else ...[
+        CoffeeAction(
+          'Değiştir',
+          _saving ? null : _choose,
+          icon: Icons.refresh,
+          key: const ValueKey('coffee-change-region'),
+        ),
+        CoffeeAction(
+          'Kaldır',
+          _saving ? null : () => _remove(selected),
+          icon: Icons.remove_circle_outline,
+          key: const ValueKey('coffee-remove-region'),
+        ),
+      ],
+      if (_photo.regions.isEmpty)
+        CoffeeAction(
+          'Bu fotoğrafı geç',
+          _saving ? null : () => _decision(PhotoDecision.skipped),
+          icon: Icons.skip_next_outlined,
+          key: const ValueKey('coffee-skip-photo'),
+        ),
+    ];
     final pendingSelection = _box != null && _editingId == null;
     return CoffeePhotoLayout(
       key: const ValueKey('coffee-annotation-body'),
       photo: LayoutBuilder(
+        key: _frameKey,
         builder: (context, box) => Stack(
           fit: StackFit.expand,
           children: [
@@ -955,95 +1040,124 @@ class _AnnotationPageState extends State<AnnotationPage> {
                 child: const Icon(LucideIcons.maximize, size: 16),
               ),
             ),
+            if (_showMarkHint)
+              Positioned(
+                top: 6,
+                left: 8,
+                right: 8,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Material(
+                        color: atlasCard,
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            'Fotoğrafta gördüğün şeklin üzerine dokun.',
+                            style: CoffeeActions.textStyle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
-      tools: _photo.regions.isEmpty
-          ? CoffeeActionStrip([
-              CoffeeAction(
-                'Göremedim',
-                _saving ? null : () => _decision(PhotoDecision.notSeen),
-                key: const ValueKey('coffee-not-seen'),
-              ),
-              CoffeeAction(
-                'Emin değilim',
-                _saving ? null : () => _decision(PhotoDecision.uncertain),
-                key: const ValueKey('coffee-uncertain'),
-              ),
-              CoffeeAction(
-                'Bu fotoğrafı geç',
-                _saving ? null : () => _decision(PhotoDecision.skipped),
-                key: const ValueKey('coffee-skip-photo'),
-              ),
-            ])
-          : Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: Text(
-                    '${_photo.regions.length}',
-                    style: const TextStyle(fontSize: 12, color: atlasSage),
-                    semanticsLabel: '${_photo.regions.length} şekil seçildi',
+      tools: LayoutBuilder(
+        builder: (context, box) {
+          final regions = _photo.regions;
+          const columns = 5;
+          final cell = regions.isEmpty ? 4.0 : 16.0;
+          final gap = regions.isEmpty ? 3.0 : 4.0;
+          final gridWidth = columns * cell + (columns - 1) * gap;
+          final buttonWidth = math.min(
+            large ? 220.0 : 160.0,
+            (box.maxWidth - gridWidth - 4) / photoActions.length,
+          );
+          return Row(
+            children: [
+              for (final action in photoActions)
+                SizedBox(
+                  width: buttonWidth,
+                  child: coffeeActionButton(
+                    action,
+                    actionStyle.copyWith(height: 1.15),
+                    above: true,
+                    iconSpacing: 2,
+                    padding: const EdgeInsets.fromLTRB(14, 13, 14, 19),
                   ),
                 ),
-                Expanded(
-                  child: ListView.separated(
-                    key: const ValueKey('coffee-selected-symbols'),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _photo.regions.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final region = _photo.regions[i];
-                      return Center(
-                        child: atlasChoiceChip(
-                          key: ValueKey('coffee-region-${region.id}'),
-                          showCheckmark: false,
-                          avatar: LabelIcon(region.label, size: 20),
-                          label: Text(region.title),
-                          selected: _editingId == region.id,
-                          onSelected: _saving
-                              ? null
-                              : (isSelected) => setState(() {
-                                  _abortGesture();
-                                  if (!isSelected) {
-                                    _clearSelection();
-                                    return;
-                                  }
-                                  _editingId = region.id;
-                                  _box = _displayCrop.toDisplayBox(region.box);
-                                  _markMode = true;
-                                  _highlight = true;
-                                  _highlightTimer?.cancel();
-                                  _highlightTimer = Timer(
-                                    const Duration(milliseconds: 350),
-                                    () {
-                                      if (mounted) {
-                                        setState(() => _highlight = false);
-                                      }
-                                    },
-                                  );
-                                }),
+              const Spacer(),
+              Semantics(
+                key: const ValueKey('coffee-symbol-summary'),
+                label: regions.isEmpty
+                    ? 'Henüz sembol işaretlenmedi'
+                    : '${regions.length} sembol: ${regions.map((r) => r.title).join(', ')}',
+                excludeSemantics: true,
+                child: SizedBox(
+                  width: gridWidth,
+                  child: Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (var i = 0; i < maxRegions; i++)
+                        SizedBox.square(
+                          dimension: cell,
+                          child: i < regions.length
+                              ? LabelIcon(regions[i].label, size: cell)
+                              : Center(
+                                  child: Container(
+                                    key: ValueKey('coffee-empty-symbol-$i'),
+                                    width: 3.5,
+                                    height: 3.5,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: atlasCoffee.withValues(alpha: .30),
+                                    ),
+                                  ),
+                                ),
                         ),
-                      );
-                    },
+                    ],
                   ),
                 ),
-                if (selected != null) ...[
-                  TextButton(
-                    key: const ValueKey('coffee-change-region'),
-                    onPressed: _saving ? null : _choose,
-                    child: const Text('Değiştir'),
-                  ),
-                  TextButton(
-                    key: const ValueKey('coffee-remove-region'),
-                    onPressed: _saving ? null : () => _remove(selected),
-                    child: const Text('Kaldır'),
-                  ),
-                ],
+              ),
+            ],
+          );
+        },
+      ),
+      symbolLabels: _photo.regions.isEmpty
+          ? const SizedBox.shrink()
+          : Wrap(
+              key: const ValueKey('coffee-selected-symbols'),
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                for (final region in _photo.regions)
+                  if (region == _photo.regions.last)
+                    KeyedSubtree(
+                      key: _lastSymbolKey,
+                      child: _symbolChip(region),
+                    )
+                  else
+                    _symbolChip(region),
               ],
             ),
       footer: Padding(
-        padding: EdgeInsets.symmetric(vertical: pendingSelection ? 5 : 8),
+        padding: EdgeInsets.symmetric(
+          vertical: pendingSelection
+              ? 5
+              : large
+              ? 8
+              : 4,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1094,8 +1208,12 @@ class _AnnotationPageState extends State<AnnotationPage> {
             else
               AtlasPrimaryButton.icon(
                 key: const ValueKey('coffee-create-fortune'),
+                buttonKey: const ValueKey('coffee-create-fortune-face'),
+                style: FilledButton.styleFrom(
+                  disabledForegroundColor: const Color(0xff251b14),
+                ),
                 onPressed: _saving ? null : widget.onFinish,
-                icon: const Icon(Icons.auto_awesome),
+                icon: const Icon(Icons.auto_awesome, size: 16),
                 label: const Text('Falımı Oluştur'),
               ),
             CoffeeActionStrip([
@@ -1119,7 +1237,7 @@ class _AnnotationPageState extends State<AnnotationPage> {
   @override
   Widget build(BuildContext context) => AtlasAtmosphereSurface(
     scene: widget.modern ? AtlasAtmosphereScene.coffeePhoto : null,
-    child: Scaffold(
+    child: atlasScaffold(
       appBar: AppBar(
         leading: widget.modern
             ? const Align(

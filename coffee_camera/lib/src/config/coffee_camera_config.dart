@@ -374,12 +374,16 @@ class CoffeeCameraPresentation {
     required this.title,
     this.stepLabel,
     this.instruction,
+    this.controlStyle = const ButtonStyle(),
   });
 
   final ImageProvider<Object> backgroundImage;
   final String title;
   final String? stepLabel;
   final String? instruction;
+
+  /// Host artwork can supply its own surface and contrasting ink.
+  final ButtonStyle controlStyle;
 }
 
 @immutable
@@ -442,4 +446,7 @@ class CoffeeCameraConfig {
   final CoffeeCameraTheme theme;
   final CoffeeCameraEffectStyle effectStyle;
   final CoffeeCameraPresentation? presentation;
+
+  ButtonStyle styleControl(ButtonStyle defaults) =>
+      presentation?.controlStyle.merge(defaults) ?? defaults;
 }

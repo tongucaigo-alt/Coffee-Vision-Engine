@@ -141,6 +141,8 @@ class TarotDraw {
     this.revealed = 0,
     this.day,
     this.starred = false,
+    this.personalNote = '',
+    this.notePromptSeen = true,
     this.result = const TarotResult(),
     this.mood,
   }) : deck = List.unmodifiable(deck),
@@ -167,6 +169,8 @@ class TarotDraw {
   final int revealed;
   final String? day;
   final bool starred;
+  final String personalNote;
+  final bool notePromptSeen;
   final TarotResult result;
   final TarotMood? mood;
   int get requiredCards => spread == TarotSpread.three ? 3 : 1;
@@ -182,6 +186,8 @@ class TarotDraw {
     int? revealed,
     String? day,
     bool? starred,
+    String? personalNote,
+    bool? notePromptSeen,
     TarotResult? result,
     TarotMood? mood,
     bool clearMood = false,
@@ -194,6 +200,8 @@ class TarotDraw {
     revealed: revealed ?? this.revealed,
     day: day ?? this.day,
     starred: starred ?? this.starred,
+    personalNote: personalNote ?? this.personalNote,
+    notePromptSeen: notePromptSeen ?? this.notePromptSeen,
     result: result ?? this.result,
     mood: clearMood ? null : mood ?? this.mood,
   );
@@ -227,6 +235,8 @@ class TarotDraw {
     'revealed': revealed,
     'day': day,
     'starred': starred,
+    'personalNote': personalNote,
+    'notePromptSeen': notePromptSeen,
     'result': result.toJson(),
     if (mood != null) 'mood': mood!.name,
   };
@@ -241,6 +251,8 @@ class TarotDraw {
     revealed: j['revealed'] as int,
     day: j['day'] as String?,
     starred: j['starred'] as bool,
+    personalNote: j['personalNote'] as String? ?? '',
+    notePromptSeen: j['notePromptSeen'] as bool? ?? true,
     result: TarotResult.fromJson(Map<String, dynamic>.from(j['result'] as Map)),
     mood: TarotMood.values.where((m) => m.name == j['mood']).firstOrNull,
   );

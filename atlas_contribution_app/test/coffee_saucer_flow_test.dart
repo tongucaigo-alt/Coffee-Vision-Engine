@@ -1,3 +1,4 @@
+import 'coffee_action_finder.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -184,7 +185,7 @@ void main() {
     bool replace = false,
   }) async {
     await tester.tap(
-      replace ? find.text('Değiştir') : find.byTooltip('Tabak fotoğrafı ekle'),
+      await revealCoffeeAction(tester, replace ? 'Değiştir' : 'Tabak ekle'),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text(source));
@@ -206,7 +207,7 @@ void main() {
           final before = store.draft!.toJson();
           expect(store.saves, 0);
           expect(find.text('Tabaksız devam et'), findsNothing);
-          await tester.tap(find.byTooltip('Tabak fotoğrafı ekle'));
+          await tester.tap(await revealCoffeeAction(tester, 'Tabak ekle'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Vazgeç'));
           await tester.pumpAndSettle();
@@ -280,6 +281,7 @@ void main() {
     tester,
   ) async {
     await mount(tester);
+    await revealCoffeeAction(tester, 'Tabak ekle');
     final action = tester
         .widget<TextButton>(find.widgetWithText(TextButton, 'Tabak ekle'))
         .onPressed!;

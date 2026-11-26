@@ -55,6 +55,12 @@ Uri validateAiUrl(String value, {bool allowLan = aiLabEnabled}) {
     throw const FormatException('Geçerli bir sunucu adresi gir.');
   }
   if (u.scheme == 'https') return u;
+  if (allowLan &&
+      aiLabEnabled &&
+      const bool.fromEnvironment('ATLAS_USB_COFFEE_TEST') &&
+      u.toString() == 'http://127.0.0.1:8787') {
+    return u;
+  }
   final p = u.host.split('.').map(int.tryParse).toList();
   final private =
       p.length == 4 &&
@@ -958,6 +964,19 @@ bool pastReadingCopyError(String text, Map<String, dynamic> context) {
       );
 }
 
+const _unavailableReadingMessage =
+    'Sunucu şu anda yeni fal üretemiyor. Kayıtların korunuyor.';
+
+const atlasGenerationPauseMessages = {
+  'test_access_required': 'Bu hesap henüz mobil kapalı teste eklenmedi.',
+  'verification_only':
+      'Bu testte yeni fal üretimi kapalı. Kayıtlı fallarını okuyabilirsin.',
+  'test_budget_exhausted':
+      'Test sunucusunun fal üretim sınırına ulaşıldı. Kayıtların korunuyor.',
+  'gateway_unavailable': _unavailableReadingMessage,
+  'upstream_state_unknown': _unavailableReadingMessage,
+};
+
 /// Never persist free-form upstream error descriptions as diagnostics.
 Map<String, dynamic> safeAiDiagnostics(Object? value) {
   if (value is! Map) return {};
@@ -973,7 +992,6 @@ Map<String, dynamic> safeAiDiagnostics(Object? value) {
     'invalid_response',
     'transport_unknown',
     'upstream_unavailable',
-    'upstream_state_unknown',
     'generation_timeout',
     'queue_timeout',
   };
@@ -1005,6 +1023,7 @@ Map<String, dynamic> safeAiDiagnostics(Object? value) {
   };
   return {
     if (codes.contains(value['code']) ||
+        atlasGenerationPauseMessages.containsKey(value['code']) ||
         (value['code'] is String &&
             RegExp(r'^http_[1-5][0-9]{2}$').hasMatch(value['code'] as String)))
       'code': value['code'],

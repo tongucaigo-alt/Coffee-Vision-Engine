@@ -1,0 +1,50 @@
+Atlas V171 — Ay Işığı Umay rehberleri
+
+Başlangıç: doğrulanmış V170 yerel kaynakları. Önceki kaydedilmemiş
+20 dosya korunarak ayrı codex/atlas-moon-umay-v171 dalı oluşturuldu.
+
+14 anlatım: Ay Işığı ana sayfası, Rüya Günlüğü, rüya yazma,
+kaydedilmiş rüya, rüya yorumunu okuma, günlük burç seçimi ve okuma,
+Dilek Feneri, Dileklerim ve dilek ayrıntısı, Sezgi Oyunu başlangıcı
+ve sonucu, Burçların Tatlı Uyumu seçimi ve hikâyesi.
+
+Her anlatım ilk uygun girişte açılır. Yeni moon-* anlatımları ancak
+görünür olduktan sonra Bitir, X veya ilk adımda geriyle kapatılınca
+gösterilmiş sayılır. Uygulama arka plandan aynı adıma döner; süreç
+kapanırsa tamamlanmamış anlatım tekrar başlar. Eski rehberlerin
+kimlikleri ve ilk görünmede kaydetme davranışı korunur.
+
+Ay Işığı, Kahve ana sayfasının rehberinden ayrıldı. Tekrar açma yolu:
+Ayarlar > Görünüm > Kullanım Rehberi > Ay Işığı. Ana anlatım bu sekmeye
+doğrudan döner. Alt anlatım seçilirse ilgili ekran doğal olarak açılınca
+başlar; örnek kullanıcı kaydı, yorum veya oyun sonucu oluşturulmaz.
+
+Rehber hedeflerine dokunmak yalnız anlatımı ilerletir. Gerçek kayıt,
+silme, sesli okuma, yorum isteği, burç seçimi ve oyun hamlesi yapmaz.
+Görünmeyen/etkin olmayan hedefler için açıklama güvenli yerde sunulur;
+sayfa kendiliğinden kaydırılmaz. Önceden var olan tuşlar ve yerleşimler
+korunur. Mevcut dört Umay PNG'si ve azaltılmış hareket tercihi kullanılır.
+
+Rüya yorumunun not önerisi, yeni rehber beklerken/açıkken ertelenir;
+görülmüş kaydı bu sırada tüketilmez. Dilek Feneri bırakıldıktan sonra
+rehber açılmaz. Dilek ekranının geri çıkış davranışı değiştirilmedi.
+
+Veri biçimleri, AI bağlantıları/istemleri, yıldız sınırları, kayıt
+depoları, kamera/filtreler ve mevcut görsel dosyaları değiştirilmedi.
+Yeni bağımlılık yok. 486 korunan kaynak dosyası başlangıçla eşleşti.
+
+Kontroller:
+- Mevcut Ay Işığı ve eski rehber grubu: 108 test geçti.
+- Yeni Ay Işığı rehberleri: 22 test; son çalıştırmada 18 mevcut
+  rehber testiyle birlikte 40 test geçti. Sayılar örtüşür; toplam
+  130 farklı ilgili testtir.
+- Flutter analizi: sorun yok.
+- Boş/dolu kayıtlar, ilk kullanım/tekrar açma, kapanma/arka plan,
+  not önerisi, oyun sonucu, fener yolculuğu, küçük ekran, iki kat
+  yazı ve klavye koşulları kapsanır. Yalnız sentetik test verisi kullanılır.
+
+Teslim: aynı diagnostic paket ve imzayla emülatör güncellemesi.
+Fiziksel telefon kurulumu yok. GitHub/bulut yüklemesi ve ücretli
+AI isteği yok. Emülatör verileri güncelleme öncesi yerel olarak
+arşivlenip dosya özetleriyle doğrulanır. Son emülatör/görsel sonuçları
+yerel teslimde validation.json dosyasındadır.

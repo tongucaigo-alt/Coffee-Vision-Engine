@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'atlas_button_artwork.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -315,7 +316,7 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
               ),
             ],
           );
-    return Scaffold(
+    return atlasScaffold(
       appBar: AppBar(
         title: const Text('Atlas Katkı · İnceleme'),
         actions: [

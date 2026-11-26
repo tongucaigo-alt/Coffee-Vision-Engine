@@ -6,6 +6,7 @@ import '../ai/ai_bundled.dart';
 import '../ai/ai_client.dart' show AiCancellation;
 import '../ai/ai_contract.dart';
 import '../ai/ai_transport.dart';
+import '../ai/coffee_cloud.dart';
 import 'tarot_models.dart';
 
 class TarotAiClient {
@@ -115,6 +116,9 @@ class TarotAiClient {
       throw const AiFailure('Atlas test bağlantısını ayarlamalısın.');
     }
     final watch = Stopwatch()..start();
+    final guest = CoffeeCloud.uses(profile)
+        ? await CoffeeCloud.accessToken()
+        : null;
     HttpClient? active;
     String? jobId;
     Future<void> cancelRemote() async {
@@ -126,6 +130,7 @@ class TarotAiClient {
             'DELETE',
             '/api/ai/v1/jobs/$jobId',
             key,
+            headers: {'X-Atlas-Guest': ?guest},
           );
         } catch (_) {
           /* A failed cancellation is never a generation retry. */
@@ -149,7 +154,11 @@ class TarotAiClient {
         suffix,
         key,
         body: body,
-        headers: headers,
+        headers: {
+          ...headers,
+          'X-Atlas-Guest': ?guest,
+          if (guest != null && cancellation.stoneApproved) 'X-Atlas-Stone': '1',
+        },
         timeout: Duration(milliseconds: remaining.clamp(1, 10000)),
         onClient: (client) {
           active = client;
@@ -174,24 +183,47 @@ class TarotAiClient {
           'Atlas sunucusu bu Tarot sürümünü desteklemiyor. Bağlantıyı güncelle.',
         );
       }
-      final job = await request(
-        'POST',
-        '/api/ai/v1/jobs',
-        body: {
-          'context': draw.context(),
-          'modelAlias': profile.model,
-          'promptVersion': version,
-          'generationLimits': {
-            'maxAttempts': 1,
-            'maxDurationMs':
-                (timeout.inMilliseconds - watch.elapsedMilliseconds).clamp(
-                  1,
-                  180000,
-                ),
-          },
-        },
-        headers: {'Idempotency-Key': const Uuid().v4()},
-      );
+      var requestId = const Uuid().v4();
+      String? previousJob;
+      if (guest != null) {
+        requestId = draw.id;
+        final db = await CoffeeCloud.client();
+        while (true) {
+          cancellation.check();
+          final prior = await db
+              .from('coffee_requests')
+              .select('state,job_id')
+              .eq('request_id', requestId)
+              .maybeSingle();
+          if (prior == null ||
+              !['failed', 'cancelled'].contains(prior['state'])) {
+            previousJob = prior?['job_id'] as String?;
+            break;
+          }
+          requestId = const Uuid().v5(draw.id, prior['job_id'] as String);
+        }
+      }
+      final job = previousJob != null
+          ? {
+              'jobId': previousJob,
+              'serverInstanceId': capabilities['serverInstanceId'],
+            }
+          : await request(
+              'POST',
+              '/api/ai/v1/jobs',
+              body: {
+                'context': draw.context(),
+                'modelAlias': profile.model,
+                'promptVersion': version,
+                'generationLimits': {
+                  'maxAttempts': 1,
+                  'maxDurationMs':
+                      (timeout.inMilliseconds - watch.elapsedMilliseconds)
+                          .clamp(1, 180000),
+                },
+              },
+              headers: {'Idempotency-Key': requestId},
+            );
       final id = job['jobId'];
       if (id is! String ||
           !RegExp(r'^[a-f0-9-]{36}$').hasMatch(id) ||

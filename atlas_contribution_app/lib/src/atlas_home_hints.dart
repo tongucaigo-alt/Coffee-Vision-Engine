@@ -122,8 +122,12 @@ class _HintPreferences extends InheritedWidget {
 }
 
 class AtlasHomeHintSettings extends StatelessWidget {
-  const AtlasHomeHintSettings({this.enabled = true, super.key});
-  final bool enabled;
+  const AtlasHomeHintSettings({
+    this.enabled = true,
+    this.compact = false,
+    super.key,
+  });
+  final bool enabled, compact;
   @override
   Widget build(BuildContext context) {
     final preferences = AtlasHomeHintScope.maybeOf(context);
@@ -132,10 +136,12 @@ class AtlasHomeHintSettings extends StatelessWidget {
       listenable: preferences,
       builder: (context, _) => Card(
         child: SwitchListTile(
-          title: const Text('Tuş açıklamalarını göster'),
-          subtitle: const Text(
-            'Her açılışta 6 saniye. İsimleri uzun basarak da görebilirsin.',
-          ),
+          title: Text(compact ? 'Tuş ipuçları' : 'Tuş açıklamalarını göster'),
+          subtitle: compact
+              ? const Text('Açılışta 6 saniye')
+              : const Text(
+                  'Her açılışta 6 saniye. İsimleri uzun basarak da görebilirsin.',
+                ),
           value: preferences.automaticEnabled,
           onChanged: !enabled || !preferences.loaded
               ? null

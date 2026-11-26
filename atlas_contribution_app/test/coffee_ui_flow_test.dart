@@ -16,6 +16,7 @@ import 'photo_set_test.dart' show setDraft, setImage;
 import 'suitability_fixture.dart';
 import 'ai_test.dart' show contextData;
 import 'fixtures.dart' show testPhoto, testImage;
+import 'visual_capture.dart' as visual;
 
 void main({
   Future<Uint8List> Function()? photoBytes,
@@ -24,6 +25,12 @@ void main({
 }) {
   setUpAll(() async {
     for (final (name, asset) in [
+      ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
+      (
+        'packages/lucide_icons_flutter/Lucide',
+        'packages/lucide_icons_flutter/assets/lucide.ttf',
+      ),
+      ('EB Garamond', 'assets/brand/EBGaramond.ttf'),
       ('Literata', 'assets/brand/Literata.ttf'),
       ('Plus Jakarta Sans', 'assets/brand/PlusJakartaSans.ttf'),
     ]) {
@@ -52,6 +59,160 @@ void main({
       }
     },
   );
+
+  for (final reduced in [false, true]) {
+    testWidgets('marking hint and fifth wrapped symbol (reduced=$reduced)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
+      var writes = 0;
+      var photo = testPhoto(
+        CaptureRole.free,
+        regions: [
+          for (final (i, label) in ['bird', 'heart', 'fish', 'road'].indexed)
+            RegionAnnotation(
+              id: 'demo-$i',
+              label: label,
+              box: RegionBox(.05 + i * .21, .25, .15, .15),
+            ),
+        ],
+        decision: PhotoDecision.marked,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: coffeeFlowTheme(atlasTheme()),
+          builder: (context, child) => RepaintBoundary(
+            key: boundary,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+              child: child!,
+            ),
+          ),
+          home: AnnotationPage(
+            modern: true,
+            photo: photo,
+            image: const AssetImage('assets/guide/example-cup.png'),
+            onSave: (next) async {
+              writes++;
+              photo = next;
+            },
+            onFinish: reduced ? null : () {},
+            onSaveOnly: () {},
+            onSkip: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final canvas = find.byKey(const ValueKey('annotation-canvas'));
+      final resting = tester.getRect(canvas);
+      final mark = find.text('Sembol işaretle');
+      final hint = find.text('Fotoğrafta gördüğün şeklin üzerine dokun.');
+      if (!reduced) {
+        final controls = [
+          canvas,
+          find.byKey(const ValueKey('coffee-photo-frame')),
+          mark,
+          find.byKey(const ValueKey('coffee-create-fortune')),
+        ];
+        final bounds = controls.map(tester.getRect).toList();
+        await tester.tap(find.byTooltip('Taşı'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(resting.center);
+        await tester.pumpAndSettle();
+        expect(find.byType(LabelPicker), findsNothing);
+        await tester.tap(mark);
+        await tester.pump();
+        expect(
+          find.byKey(
+            const ValueKey('atlas-art:assets/tuslar/isaret_secili.png'),
+          ),
+          findsOneWidget,
+        );
+        expect(hint, findsOneWidget);
+        expect(controls.map(tester.getRect), orderedEquals(bounds));
+        await tester.pump(const Duration(seconds: 2));
+        await tester.tap(mark);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        expect(hint, findsOneWidget);
+        expect(controls.map(tester.getRect), orderedEquals(bounds));
+        await tester.pump(const Duration(seconds: 1));
+        expect(hint, findsNothing);
+        expect(controls.map(tester.getRect), orderedEquals(bounds));
+        expect(writes, 0);
+      }
+      // Direct marking works on first touch, including without the cue.
+      await tester.tapAt(resting.center);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Anahtar');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Anahtar').last);
+      await tester.pumpAndSettle();
+      expect(writes, 1);
+      final summary = find.byKey(const ValueKey('coffee-symbol-summary'));
+      final icons = find.descendant(
+        of: summary,
+        matching: find.byType(LabelIcon),
+      );
+      expect(
+        icons.evaluate().map((e) => (e.widget as LabelIcon).label),
+        orderedEquals(['bird', 'heart', 'fish', 'road', 'key']),
+      );
+      expect(tester.getCenter(icons.first).dy, tester.getCenter(icons.last).dy);
+      expect(
+        tester
+            .getCenter(find.byKey(const ValueKey('coffee-empty-symbol-5')))
+            .dy,
+        greaterThan(tester.getCenter(icons.last).dy),
+      );
+      final fifth = find.widgetWithText(ChoiceChip, 'Anahtar');
+      expect(fifth.hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(fifth).dy,
+        greaterThan(
+          tester.getTopLeft(find.widgetWithText(ChoiceChip, 'Kuş')).dy,
+        ),
+      );
+      await tester.runAsync(() async {
+        await precacheImage(
+          const AssetImage('assets/guide/example-cup.png'),
+          tester.element(canvas),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      });
+      await tester.pumpAndSettle();
+      final createButton = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Falımı Oluştur'),
+      );
+      expect(createButton.enabled, !reduced);
+      if (reduced) {
+        await visual.capture(tester, boundary, 'sembol-pasif');
+      } else {
+        await visual.capture(tester, boundary, 'sembol-bes-secim');
+        tester.view.physicalSize = const Size(384, 832);
+        await tester.pumpAndSettle();
+        await visual.capture(tester, boundary, 'sembol-ekrani');
+        await tester.tap(mark);
+        await tester.pump();
+        await visual.capture(tester, boundary, 'sembol-ipucu');
+        await tester.pump(const Duration(seconds: 3));
+      }
+      await tester.ensureVisible(fifth);
+      await tester.pumpAndSettle();
+      await tester.tap(fifth);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('coffee-selected-name')),
+        findsOneWidget,
+      );
+      expect(writes, 1);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   for (final width in capture == null ? [360.0, 412.0] : [360.0]) {
     for (final scale in [1.0, 2.0]) {
@@ -105,10 +266,36 @@ void main({
           ),
         );
         await tester.pumpAndSettle();
+        final summaryIcons = find.descendant(
+          of: find.byKey(const ValueKey('coffee-symbol-summary')),
+          matching: find.byType(LabelIcon),
+        );
+        expect(summaryIcons, findsNWidgets(10));
+        expect(
+          tester.getCenter(summaryIcons.at(4)).dy,
+          tester.getCenter(summaryIcons.first).dy,
+        );
+        expect(
+          tester.getCenter(summaryIcons.at(5)).dy,
+          tester.getCenter(summaryIcons.last).dy,
+        );
+        expect(
+          tester.getCenter(summaryIcons.last).dy,
+          greaterThan(tester.getCenter(summaryIcons.first).dy),
+        );
         final chip = find.widgetWithText(ChoiceChip, photo.regions.first.title);
         final beforeSelect = tester.getRect(
           find.byKey(const ValueKey('annotation-canvas')),
         );
+        Future<void> revealChip(Finder target) async {
+          await Scrollable.ensureVisible(
+            tester.element(target),
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await revealChip(chip);
         await tester.tap(chip);
         await tester.pumpAndSettle();
         expect(
@@ -167,13 +354,15 @@ void main({
         expect(
           tester
               .widget<Scrollable>(
-                find.descendant(
-                  of: find.byKey(const ValueKey('coffee-selected-symbols')),
-                  matching: find.byType(Scrollable),
-                ),
+                find
+                    .ancestor(
+                      of: find.byKey(const ValueKey('coffee-selected-symbols')),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
               )
               .axisDirection,
-          AxisDirection.right,
+          AxisDirection.down,
         );
         if (capture != null) await capture('many-symbols-${scale.toInt()}');
         await tester.dragFrom(
@@ -183,6 +372,7 @@ void main({
         await tester.pumpAndSettle();
         expect(photo.regions.first.box.x, greaterThan(original.x));
         expect(photo.regions.first.box.width, closeTo(original.width, .001));
+        await revealChip(chip);
         await tester.tap(chip);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Değiştir'));
@@ -196,14 +386,7 @@ void main({
         expect(photo.regions, hasLength(10));
         expect(photo.regions.last.label, 'lion');
         final changedChip = find.widgetWithText(ChoiceChip, 'Aslan');
-        await tester.scrollUntilVisible(
-          changedChip,
-          200,
-          scrollable: find.descendant(
-            of: find.byKey(const ValueKey('coffee-selected-symbols')),
-            matching: find.byType(Scrollable),
-          ),
-        );
+        await tester.ensureVisible(changedChip);
         await tester.pumpAndSettle();
         await tester.tap(changedChip);
         await tester.pumpAndSettle();
@@ -345,6 +528,13 @@ void main({
             expect(find.text('İşaret').hitTestable(), findsOneWidget);
             final page = find.byType(AnnotationPage);
             expect(page, findsOneWidget);
+            expect(find.text('0 sembol'), findsNothing);
+            for (var i = 0; i < maxRegions; i++) {
+              expect(
+                find.byKey(ValueKey('coffee-empty-symbol-$i')),
+                findsOneWidget,
+              );
+            }
             expect(find.text('Falımı Oluştur').hitTestable(), findsOneWidget);
             final canvas = find.byKey(const ValueKey('annotation-canvas'));
             await tester.pumpAndSettle();

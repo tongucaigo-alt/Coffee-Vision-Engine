@@ -5,9 +5,14 @@ import 'ai_contract.dart';
 
 /// Shared HTTP boundary; feature-specific contexts and prompts stay separate.
 class AiTransport {
-  AiTransport({this.allowLan = aiLabEnabled, this.createHttpClient});
+  AiTransport({
+    this.allowLan = aiLabEnabled,
+    this.createHttpClient,
+    this.serviceUnavailableReasons = const {},
+  });
   final bool allowLan;
   final HttpClient Function()? createHttpClient;
+  final Set<String> serviceUnavailableReasons;
   Future<Map<String, dynamic>> request(
     AiProfile profile,
     String method,
@@ -43,12 +48,24 @@ class AiTransport {
         }
         if (response.statusCode < 200 || response.statusCode >= 300) {
           // Inspect only the error type; never surface remote text or headers.
+          Object? error;
+          try {
+            final payload = jsonDecode(utf8.decode(bytes));
+            if (payload is Map) error = payload['error'];
+          } on FormatException {
+            // A non-JSON response still gets the ordinary HTTP status message.
+          }
+          if (profile.provider == AiProvider.atlas &&
+              atlasGenerationPauseMessages.containsKey(error)) {
+            final code = error as String;
+            throw AiFailure(
+              atlasGenerationPauseMessages[code]!,
+              code: code,
+              stage: 'transport',
+            );
+          }
           if (response.statusCode == 429) {
-            String? errorType;
-            try {
-              final error = jsonDecode(utf8.decode(bytes));
-              errorType = error['error']['type'] as String?;
-            } catch (_) {}
+            final errorType = error is Map ? error['type'] : null;
             if (errorType == 'exceeded_current_quota_error' ||
                 errorType == 'insufficient_quota') {
               throw const AiFailure(
@@ -56,6 +73,12 @@ class AiTransport {
               );
             }
           }
+          final reason =
+              response.statusCode == 503 &&
+                  error is String &&
+                  serviceUnavailableReasons.contains(error)
+              ? error
+              : null;
           throw AiFailure(
             switch (response.statusCode) {
               401 || 403 => 'Erişim anahtarını kontrol et.',
@@ -69,6 +92,7 @@ class AiTransport {
             },
             code: 'http_${response.statusCode}',
             stage: 'transport',
+            reason: reason,
           );
         }
         return Map<String, dynamic>.from(jsonDecode(utf8.decode(bytes)) as Map);

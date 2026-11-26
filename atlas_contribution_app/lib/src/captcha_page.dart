@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -50,7 +51,7 @@ class _CaptchaPageState extends State<CaptchaPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => atlasScaffold(
     appBar: AppBar(title: const Text('Giriş kontrolü')),
     body: SafeArea(child: WebViewWidget(controller: _web)),
   );

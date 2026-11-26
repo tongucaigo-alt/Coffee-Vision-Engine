@@ -24,21 +24,25 @@ class _TarotMoodPicker extends StatelessWidget {
     children: [
       const Divider(color: atlasBorder, height: 1),
       const SizedBox(height: 4),
-      const Text(
-        'İstersen bana nasıl hissettiğini söyleyebilirsin.',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontFamily: 'Literata', fontSize: 19, height: 1.5),
+      const FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          'İstersen bana nasıl hissettiğini söyleyebilirsin.',
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontFamily: 'Literata', fontSize: 12, height: 1.5),
+        ),
       ),
       const SizedBox(height: 4),
       LayoutBuilder(
         builder: (context, constraints) {
           final columns = MediaQuery.textScalerOf(context).scale(13) > 19.5
-              ? (constraints.maxWidth < 340 ? 1 : 2)
+              ? 2
               : 3;
-          final width = (constraints.maxWidth - (columns - 1) * 8) / columns;
+          final width = (constraints.maxWidth - (columns - 1) * 4) / columns;
           return Wrap(
             alignment: WrapAlignment.center,
-            spacing: 8,
+            spacing: 4,
             runSpacing: 6,
             children: [
               for (final value in TarotMood.values)
@@ -52,10 +56,12 @@ class _TarotMoodPicker extends StatelessWidget {
                         onPressed: saving ? null : () => onSelect(value),
                         style:
                             OutlinedButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
+                              minimumSize: const Size(48, 66),
+                              padding: const EdgeInsets.fromLTRB(
+                                10,
+                                10,
+                                10,
+                                16,
                               ),
                               foregroundColor: value == mood
                                   ? atlasCard
@@ -73,18 +79,14 @@ class _TarotMoodPicker extends StatelessWidget {
                                     : null,
                               ),
                             ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                        child: Stack(
+                          alignment: Alignment.center,
                           children: [
-                            Icon(_icons[value], size: 18),
-                            const SizedBox(height: 2),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 3,
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (value == mood)
-                                  const Icon(Icons.check, size: 14),
+                                Icon(_icons[value], size: 18),
+                                const SizedBox(height: 2),
                                 Text(
                                   value.label,
                                   textAlign: TextAlign.center,
@@ -92,6 +94,12 @@ class _TarotMoodPicker extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            if (value == mood)
+                              const Positioned(
+                                right: 0,
+                                top: 0,
+                                child: Icon(Icons.check, size: 10),
+                              ),
                           ],
                         ),
                       ),

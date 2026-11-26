@@ -1,3 +1,4 @@
+import 'coffee_action_finder.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,8 +9,24 @@ import 'package:atlas_contribution_app/src/models.dart';
 import 'package:atlas_contribution_app/src/cropped_photo.dart';
 import 'package:atlas_contribution_app/src/coffee_controls.dart';
 import 'contribution_save_status_test.dart' show MemoryStore, PausedService;
-import 'photo_set_test.dart' show setDraft, setImage;
+import 'photo_set_test.dart' show SetPicker, setDraft, setImage;
 import 'suitability_fixture.dart';
+import 'visual_capture.dart' as visual;
+
+class _RejectChecksum extends SupportedSuitability {
+  _RejectChecksum(this.checksum);
+  final String checksum;
+
+  @override
+  Future<Map<String, dynamic>> assess(
+    File file,
+    ContributionPhoto p, {
+    bool retry = false,
+  }) async => {
+    ...await super.assess(file, p, retry: retry),
+    if (p.checksum == checksum) 'status': 'unsuitable',
+  };
+}
 
 void main({
   Future<void> Function(String)? capture,
@@ -26,6 +43,116 @@ void main({
       await (FontLoader(name)..addFont(rootBundle.load(asset))).load();
     }
   });
+  if (capture == null) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('narrow rejected photo can be replaced in place at $scale', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(320, 700);
+        addTearDown(tester.view.reset);
+        late Directory temp;
+        late MemoryStore store;
+        await tester.runAsync(() async {
+          temp = await Directory.systemTemp.createTemp('atlas-rejected-');
+          store = MemoryStore(temp, setDraft());
+          for (var i = 0; i < 2; i++) {
+            final imported = await store.importGallery(setImage(i));
+            final photo = imported
+                .asSetPhoto(photoId: 'cup-$i')
+                .annotated([], PhotoDecision.skipped);
+            store.draft = store.draft!.withPhoto(photo);
+          }
+          store.draft = store.draft!.copy(
+            cupSelectionDone: true,
+            saucerDecided: true,
+          );
+        });
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.runAsync(() => temp.delete(recursive: true));
+        });
+        final photos = store.draft!.photos;
+        final picker = SetPicker()..items = [setImage(2)];
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: atlasTheme(),
+            debugShowCheckedModeBanner: false,
+            builder: (context, child) => RepaintBoundary(
+              key: boundary,
+              child: MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(scale)),
+                child: child!,
+              ),
+            ),
+            home: ContributionHome(
+              modern: true,
+              store: store,
+              service: PausedService(store),
+              galleryPicker: picker,
+              photoSuitability: _RejectChecksum(photos.last.checksum),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final context = tester.element(find.byType(ContributionHome));
+        await tester.runAsync(() async {
+          for (final photo in photos) {
+            await precacheImage(
+              FileImage(store.file(photo.localName)),
+              context,
+            );
+          }
+        });
+        await tester.tap(find.byTooltip('Kaldığın Yerden Devam Et'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fotoğrafı değiştir'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('coffee-next-photo')));
+        await tester.pumpAndSettle();
+        final button = find.byKey(const ValueKey('coffee-replace-photo'));
+        final caption = find.text('Fotoğrafı değiştir');
+        expect(caption.hitTestable(), findsOneWidget);
+        final bounds = tester.getRect(button);
+        final label = tester.getRect(caption);
+        expect(
+          bounds.contains(label.topLeft) && bounds.contains(label.bottomRight),
+          isTrue,
+        );
+        expect(find.textContaining('Bu karede'), findsOneWidget);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 250)),
+        );
+        await tester.pumpAndSettle();
+        await visual.capture(tester, boundary, 'coffee-rejected-$scale');
+        await tester.tap(find.byTooltip('Diğer işlemler'));
+        await tester.pumpAndSettle();
+        for (final label in ['Tabak ekle', 'Kaldır', 'İşaretler']) {
+          expect(find.text(label).hitTestable(), findsOneWidget);
+        }
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(button);
+        // Allow the import's filesystem cleanup and UI refresh to finish.
+        for (var i = 0; i < 100 && caption.evaluate().isNotEmpty; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        expect(picker.singleCalls, 1);
+        final replaced = store.draft!.photos;
+        expect(replaced.map((p) => p.id), photos.map((p) => p.id));
+        expect(replaced.first.toJson(), photos.first.toJson());
+        expect(replaced.last.checksum, isNot(photos.last.checksum));
+        expect(caption, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
   for (final width in [360.0, 412.0]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('reviewed preview actions are separated: $width, $scale', (
@@ -73,6 +200,7 @@ void main({
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Kaldığın Yerden Devam Et'));
         await tester.pumpAndSettle();
+        await revealCoffeeAction(tester, 'İşaretler');
         final review = find.byTooltip('İşaretleri Gözden Geçir');
         final generate = find.widgetWithText(FilledButton, 'Falımı Oluştur');
         await tester.ensureVisible(review);
@@ -103,7 +231,8 @@ void main({
       });
     }
   }
-  for (final width in capture == null ? [360.0, 384.0, 412.0] : [360.0]) {
+  for (final width
+      in capture == null ? [320.0, 360.0, 384.0, 412.0] : [360.0]) {
     for (final scale in width == 384 ? [.9] : [1.0, 2.0]) {
       for (final gallery in capture == null ? [false, true] : [true]) {
         for (final count in [1, 3]) {
@@ -199,6 +328,7 @@ void main({
               );
               expect(next.hitTestable(), findsOneWidget);
               expect(find.text('Tabaksız devam et'), findsNothing);
+              await revealCoffeeAction(tester, 'Tabak ekle');
               expect(find.text('Tabak ekle').hitTestable(), findsOneWidget);
               final saucerButton = find.widgetWithText(
                 TextButton,
@@ -371,26 +501,63 @@ void main({
                   (annotationFrame.topLeft - previewFrame.topLeft).distance,
                   lessThan(.01),
                 );
-                expect(
-                  (annotationFrame.bottomRight - previewFrame.bottomRight)
-                      .distance,
-                  lessThan(.01),
-                );
                 final imageAfter = tester.getRect(find.byType(CroppedPhoto));
-                expect(
-                  imageAfter.size.aspectRatio,
-                  closeTo(previewImage.size.aspectRatio, .01),
-                );
-                expect(imageAfter.height, greaterThan(0));
-                expect(
-                  (imageAfter.topLeft - previewImage.topLeft).distance,
-                  lessThan(.01),
-                );
-                expect(
-                  (imageAfter.bottomRight - previewImage.bottomRight).distance,
-                  lessThan(.01),
-                );
-                expect(annotationFrame.contains(imageAfter.center), isTrue);
+                expect(annotationFrame, previewFrame);
+                expect(imageAfter, previewImage);
+                for (final key in ['coffee-symbol-seen', 'coffee-skip-photo']) {
+                  final button = find.byKey(ValueKey(key));
+                  final icon = find.descendant(
+                    of: button,
+                    matching: find.byType(Icon),
+                  );
+                  final label = find.descendant(
+                    of: button,
+                    matching: find.byType(Text),
+                  );
+                  expect(
+                    tester.getRect(icon).bottom,
+                    lessThan(tester.getRect(label).top),
+                  );
+                  final art = tester.getRect(
+                    find.descendant(
+                      of: button,
+                      matching: find.byKey(
+                        const ValueKey(
+                          'atlas-art:assets/tuslar/yalniz_kaydet.png',
+                        ),
+                      ),
+                    ),
+                  );
+                  final face = Rect.fromLTRB(
+                    art.left + 6,
+                    art.top + 6,
+                    art.right - 6,
+                    art.bottom - 12,
+                  );
+                  final content = tester
+                      .getRect(icon)
+                      .expandToInclude(tester.getRect(label));
+                  expect(content.center.dx, closeTo(face.center.dx, .6));
+                  expect(content.center.dy, closeTo(face.center.dy, .6));
+                  expect(content.top - face.top, greaterThanOrEqualTo(6));
+                  expect(face.bottom - content.bottom, greaterThanOrEqualTo(6));
+                  expect(content.left - face.left, greaterThanOrEqualTo(3.9));
+                  if (scale <= 1) {
+                    final scrollArea = find.byKey(
+                      const ValueKey('coffee-annotation-actions'),
+                    );
+                    expect(
+                      tester.getRect(button).bottom,
+                      lessThanOrEqualTo(
+                        tester.getRect(scrollArea).bottom + .01,
+                      ),
+                    );
+                  }
+                  expect(
+                    tester.getSize(button).height,
+                    greaterThanOrEqualTo(48),
+                  );
+                }
                 expect(find.text('Tabaksız devam et'), findsNothing);
                 await tester.pageBack();
                 await tester.pumpAndSettle();

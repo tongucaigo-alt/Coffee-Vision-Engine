@@ -51,11 +51,49 @@ Widget _app(Widget home, {double scale = 1, GlobalKey? capture}) => MaterialApp(
   home: capture == null ? home : RepaintBoundary(key: capture, child: home),
 );
 
+Future<void> _section(WidgetTester tester, int target) async {
+  if (tester.view.viewInsets.bottom > 0) {
+    await tester.tap(find.text('Tamam'));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+  }
+  for (var i = 0; i < 4; i++) {
+    final current =
+        int.parse(
+          tester
+              .widget<Text>(find.byKey(const ValueKey('profile-step')))
+              .data!
+              .split('/')
+              .first
+              .trim(),
+        ) -
+        1;
+    if (current == target) return;
+    await tester.tap(
+      find.byKey(
+        ValueKey(current < target ? 'profile-next' : 'profile-previous'),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
 Future<void> _tap(WidgetTester tester, String text) async {
   await tester.pump(const Duration(seconds: 5));
-  await tester.ensureVisible(find.text(text).last);
+  if (text == 'Burç (isteğe bağlı)') await _section(tester, 1);
+  if (text == 'Kaydet' && tester.view.viewInsets.bottom > 0) {
+    await tester.tap(find.text('Tamam'));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+  }
+  final target = text == 'Bilgilerimi sil'
+      ? find.byTooltip(text)
+      : text == 'Burç (isteğe bağlı)'
+      ? find.byKey(const ValueKey('profile-zodiac'))
+      : find.text(text).last;
+  await tester.ensureVisible(target);
   await tester.pumpAndSettle();
-  await tester.tap(find.text(text).last);
+  await tester.tap(target);
   await tester.pumpAndSettle();
 }
 
@@ -101,7 +139,9 @@ void main() {
           .text,
       'Deniz',
     );
+    await _section(tester, 1);
     expect(find.text('Terazi'), findsOneWidget);
+    await _section(tester, 0);
     await tester.enterText(find.byKey(const ValueKey('profile-name')), 'Ece');
     await _tap(tester, 'Burç (isteğe bağlı)');
     await _tap(tester, 'Bilmiyorum / Belirtmek istemiyorum');
@@ -165,12 +205,16 @@ void main() {
       final store = _ProfileStore()..profile = const UserProfile(age: 60);
       await tester.pumpWidget(_app(UserProfilePage(store: store)));
       await tester.pumpAndSettle();
+      await _section(tester, 2);
       final field = find.byKey(const ValueKey('profile-age'));
       expect(tester.widget<TextField>(field).controller!.text, '60');
+      await tester.tap(find.byTooltip('Bilgi'));
+      await tester.pumpAndSettle();
       expect(
         find.textContaining('yorum hizmetine gönderilir. Boş bırakabilirsin.'),
         findsOneWidget,
       );
+      await _tap(tester, 'Tamam');
       for (final value in ['17', '121']) {
         await tester.ensureVisible(field);
         await tester.enterText(field, value);
@@ -193,6 +237,7 @@ void main() {
       await _tap(tester, 'Bilgilerimi sil');
       await _tap(tester, 'Sil');
       expect(store.profile.age, isNull);
+      await _section(tester, 2);
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       expect(tester.takeException(), isNull);
     },
@@ -314,6 +359,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('all profile sections fit large text and keep optional values', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = _ProfileStore()
+      ..profile = const UserProfile(addressName: 'Deniz', age: 60);
+    await tester.pumpWidget(_app(UserProfilePage(store: store), scale: 2));
+    await tester.pumpAndSettle();
+    for (var section = 0; section < 4; section++) {
+      await _section(tester, section);
+      for (final scroll in tester.stateList<ScrollableState>(
+        find.byType(Scrollable),
+      )) {
+        expect(scroll.position.maxScrollExtent, 0, reason: 'section $section');
+      }
+      expect(
+        find.byKey(const ValueKey('profile-save')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    }
+    final selected = find.text('Belirtmek istemiyorum');
+    final button = find.byKey(const ValueKey('profile-marital'));
+    expect(
+      tester.getRect(selected).bottom,
+      lessThanOrEqualTo(tester.getRect(button).bottom - 16),
+    );
+    expect(tester.getRect(selected).height, greaterThan(26));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Evli'));
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Kaydet');
+    expect(store.profile.maritalStatus, MaritalStatus.married);
+    expect(store.profile.addressName, 'Deniz');
+    expect(store.profile.age, 60);
+    expect(store.saves, 1);
+  });
+
   testWidgets('render actual profile for visual inspection', (tester) async {
     if (!const bool.fromEnvironment('ATLAS_PROFILE_CAPTURE')) return;
     tester.view.devicePixelRatio = 1;
@@ -331,11 +417,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      for (final position in ['top', 'bottom']) {
-        if (position == 'bottom') {
-          await tester.ensureVisible(find.text('Bilgilerimi sil'));
-          await tester.pumpAndSettle();
-        }
+      for (final position in ['top', 'zodiac', 'age', 'bottom']) {
+        await _section(
+          tester,
+          ['top', 'zodiac', 'age', 'bottom'].indexOf(position),
+        );
         await tester.runAsync(() async {
           final boundary =
               key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

@@ -1,3 +1,5 @@
+import 'atlas_page_layout.dart';
+import 'atlas_button_artwork.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'atlas_design.dart';
@@ -95,7 +97,7 @@ class _CoffeeGuidePageState extends State<CoffeeGuidePage> {
     onPopInvokedWithResult: (didPop, result) {
       if (!didPop && !_finishing && _index > 0) _go(_index - 1);
     },
-    child: Scaffold(
+    child: atlasScaffold(
       key: const ValueKey('coffee-guide-page'),
       body: SafeArea(
         child: Column(
@@ -348,27 +350,7 @@ class _GuideIllustrationState extends State<_GuideIllustration>
   }
 
   Widget _sample(String text, IconData icon, {bool active = false}) =>
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: active ? atlasSageSurface : atlasCard,
-          border: Border.all(color: atlasBorder),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 20, color: atlasSageInk),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                text,
-                style: const TextStyle(fontSize: 13, color: atlasSageInk),
-              ),
-            ),
-          ],
-        ),
-      );
+      AtlasButtonIllustration(label: text, icon: icon, selected: active);
 
   Widget _wrap(List<Widget> children) => Wrap(
     alignment: WrapAlignment.center,

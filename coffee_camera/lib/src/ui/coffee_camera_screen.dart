@@ -412,10 +412,12 @@ class _CoffeeCameraScreenState extends State<CoffeeCameraScreen>
             onPressed: _finishingSequence || _approvalInFlight
                 ? null
                 : _finishSequence,
-            style: TextButton.styleFrom(
-              backgroundColor: const Color(0xfffbf7ee),
-              foregroundColor: const Color(0xff4a342a),
-              minimumSize: const Size(48, 48),
+            style: widget.config.styleControl(
+              TextButton.styleFrom(
+                backgroundColor: const Color(0xfffbf7ee),
+                foregroundColor: const Color(0xff4a342a),
+                minimumSize: const Size(48, 48),
+              ),
             ),
             child: const Text('Çekimi bitir'),
           ),
@@ -631,10 +633,12 @@ class _CoffeeCameraScreenState extends State<CoffeeCameraScreen>
                                   CameraExperiencePhase.capturing
                           ? null
                           : _finishSequence,
-                      style: TextButton.styleFrom(
-                        backgroundColor: const Color(0xddfbf7ee),
-                        foregroundColor: const Color(0xff4a342a),
-                        minimumSize: const Size(48, 48),
+                      style: widget.config.styleControl(
+                        TextButton.styleFrom(
+                          backgroundColor: const Color(0xddfbf7ee),
+                          foregroundColor: const Color(0xff4a342a),
+                          minimumSize: const Size(48, 48),
+                        ),
                       ),
                       child: const Text(
                         'Çekimi bitir',
@@ -688,10 +692,12 @@ class _CoffeeCameraScreenState extends State<CoffeeCameraScreen>
     return IconButton(
       tooltip: tooltip,
       onPressed: onPressed,
-      style: IconButton.styleFrom(
-        backgroundColor: const Color(0x66000000),
-        foregroundColor: widget.config.theme.foreground,
-        fixedSize: const Size.square(44),
+      style: widget.config.styleControl(
+        IconButton.styleFrom(
+          backgroundColor: const Color(0x66000000),
+          foregroundColor: widget.config.theme.foreground,
+          fixedSize: const Size.square(44),
+        ),
       ),
       icon: Icon(icon),
     );
@@ -784,11 +790,13 @@ class _CoffeeCameraScreenState extends State<CoffeeCameraScreen>
     onPressed: _controller.canCapture
         ? () => _controller.capture(CameraCaptureMode.manual)
         : null,
-    style: IconButton.styleFrom(
-      fixedSize: const Size.square(76),
-      backgroundColor: Colors.white,
-      foregroundColor: const Color(0xFF111417),
-      disabledBackgroundColor: const Color(0x88FFFFFF),
+    style: widget.config.styleControl(
+      IconButton.styleFrom(
+        fixedSize: const Size.square(76),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF111417),
+        disabledBackgroundColor: const Color(0x88FFFFFF),
+      ),
     ),
     iconSize: 34,
     icon: const Icon(Icons.camera_alt),

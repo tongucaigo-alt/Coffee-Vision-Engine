@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'atlas_page_layout.dart';
 import 'atlas_button_artwork.dart';
 import 'atlas_palette.dart';
 import 'package:flutter/material.dart';
@@ -73,7 +75,7 @@ class LabelIcon extends StatelessWidget {
 }
 
 Future<String?> pickContributionLabel(BuildContext context) =>
-    showModalBottomSheet<String>(
+    showAtlasBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -153,7 +155,11 @@ class _LabelPickerState extends State<LabelPicker> {
                     labelCategories[_category]!.contains(e.key),
         )
         .toList();
-    final columns = MediaQuery.sizeOf(context).width < 380 || scale > 1.3
+    final large = scale > 1.3;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final columns = large
+        ? 1
+        : MediaQuery.sizeOf(context).width < 600
         ? 2
         : 3;
     return ColoredBox(
@@ -163,27 +169,25 @@ class _LabelPickerState extends State<LabelPicker> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight:
-                (MediaQuery.sizeOf(context).height -
-                    MediaQuery.viewInsetsOf(context).bottom) *
-                .92,
-          ),
-          child: ListView(
-            shrinkWrap: true,
+        child: SizedBox(
+          height:
+              (MediaQuery.sizeOf(context).height -
+                  MediaQuery.viewInsetsOf(context).bottom) *
+              .92,
+          child: Column(
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Text(
-                  'Neye benziyor?',
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+              if (!keyboard)
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: Text(
+                    'Neye benziyor?',
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
@@ -198,75 +202,145 @@ class _LabelPickerState extends State<LabelPicker> {
                   onChanged: (v) => setState(() => _query = v),
                 ),
               ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    for (final category in ['Tümü', ...labelCategories.keys])
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: atlasChoiceChip(
-                          label: Text(category),
-                          selected: _category == category,
-                          onSelected: (_) => setState(() {
-                            _category = category;
-                            _query = '';
-                            _search.clear();
-                          }),
+              if (!keyboard)
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      for (final category in ['Tümü', ...labelCategories.keys])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: atlasChoiceChip(
+                            label: Text(category),
+                            selected: _category == category,
+                            onSelected: (_) => setState(() {
+                              _category = category;
+                              _query = '';
+                              _search.clear();
+                            }),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
+              Expanded(
+                child: items.isEmpty
+                    ? const Center(child: Text('Bu adla şekil bulunamadı.'))
+                    : LayoutBuilder(
+                        builder: (context, box) {
+                          const textStyle = TextStyle(
+                            fontSize: 16,
+                            height: 1.3,
+                          );
+                          final style = DefaultTextStyle.of(
+                            context,
+                          ).style.merge(textStyle);
+                          final cell =
+                              (box.maxWidth - 32 - (columns - 1) * 10) /
+                              columns;
+                          var labelHeight = 0.0;
+                          for (final item in items) {
+                            final painter =
+                                TextPainter(
+                                  text: TextSpan(
+                                    text: item.value,
+                                    style: style,
+                                  ),
+                                  textDirection: Directionality.of(context),
+                                  textScaler: MediaQuery.textScalerOf(context),
+                                )..layout(
+                                  maxWidth: math.max(
+                                    1,
+                                    cell - 24 - (large ? 28 : 0),
+                                  ),
+                                );
+                            labelHeight = math.max(labelHeight, painter.height);
+                          }
+                          return GridView.builder(
+                            key: const ValueKey('coffee-label-grid'),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            itemCount: items.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: columns,
+                                  mainAxisExtent: math.max(
+                                    84,
+                                    labelHeight + (large ? 0 : 24) + 34,
+                                  ),
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 10,
+                                ),
+                            itemBuilder: (context, i) {
+                              final caption = Text(
+                                items[i].value,
+                                textAlign: TextAlign.center,
+                                style: textStyle,
+                              );
+                              return OutlinedButton(
+                                key: ValueKey('coffee-label-${items[i].key}'),
+                                onPressed: () =>
+                                    Navigator.pop(context, items[i].key),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    10,
+                                    12,
+                                    16,
+                                  ),
+                                ),
+                                child: large
+                                    ? Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          LabelIcon(items[i].key, size: 20),
+                                          const SizedBox(width: 8),
+                                          Flexible(child: caption),
+                                        ],
+                                      )
+                                    : Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          LabelIcon(items[i].key, size: 20),
+                                          const SizedBox(height: 4),
+                                          caption,
+                                        ],
+                                      ),
+                              );
+                            },
+                          );
+                        },
+                      ),
               ),
-              items.isEmpty
-                  ? const Center(child: Text('Bu adla şekil bulunamadı.'))
-                  : GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      itemCount: items.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisExtent: 84 + 88 * (scale - 1).clamp(0, 2),
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                      ),
-                      itemBuilder: (context, i) => OutlinedButton(
-                        key: ValueKey('coffee-label-${items[i].key}'),
-                        onPressed: () => Navigator.pop(context, items[i].key),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.all(8),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            LabelIcon(items[i].key, size: 20),
-                            const SizedBox(height: 4),
-                            Text(
-                              items[i].value,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 16, height: 1.3),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 12,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, 'uncertain'),
-                      child: const Text('Emin değilim'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Vazgeç'),
-                    ),
-                  ],
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context, 'uncertain'),
+                          child: const Text(
+                            'Emin değilim',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text(
+                            'Vazgeç',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

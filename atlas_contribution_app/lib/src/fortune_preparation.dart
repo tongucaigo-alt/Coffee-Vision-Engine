@@ -1,3 +1,4 @@
+import 'atlas_page_layout.dart';
 import 'atlas_atmosphere.dart';
 import 'package:flutter/material.dart';
 import 'atlas_design.dart';
@@ -200,11 +201,34 @@ class FortunePreparationHost extends StatefulWidget {
   });
   final FortunePreparationController controller;
   final Widget child;
+
+  // The scan sits above the Navigator. Temporarily give the Navigator input
+  // while a required dialog or store page is on screen.
+  static Future<T> presentInput<T>(
+    BuildContext context,
+    Future<T> Function() present,
+  ) {
+    final host = context
+        .findAncestorStateOfType<_FortunePreparationHostState>();
+    if (host == null || !host.widget.controller.active) return present();
+    return host._presentInput(present);
+  }
+
   @override
   State<FortunePreparationHost> createState() => _FortunePreparationHostState();
 }
 
 class _FortunePreparationHostState extends State<FortunePreparationHost> {
+  int _inputRoutes = 0;
+  Future<T> _presentInput<T>(Future<T> Function() present) async {
+    setState(() => _inputRoutes++);
+    try {
+      return await present();
+    } finally {
+      if (mounted) setState(() => _inputRoutes--);
+    }
+  }
+
   final Set<String> _decoding = {};
   void _warmImages(FortunePreparationController flow) {
     for (final p in flow.photos) {
@@ -246,7 +270,7 @@ class _FortunePreparationHostState extends State<FortunePreparationHost> {
           if (mounted && flow.active && !flow.cancelled) _warmImages(flow);
         });
       }
-      final showing = flow.active;
+      final showing = flow.active && _inputRoutes == 0;
       return Stack(
         fit: StackFit.expand,
         children: [
@@ -259,7 +283,7 @@ class _FortunePreparationHostState extends State<FortunePreparationHost> {
           ),
           if (showing)
             if (!flow.readyToShow)
-              Scaffold(
+              atlasScaffold(
                 key: const ValueKey('fortune-waiting-host'),
                 backgroundColor: atlasCream,
                 body: ValueListenableBuilder<FortuneProgress>(
@@ -275,7 +299,7 @@ class _FortunePreparationHostState extends State<FortunePreparationHost> {
               AtlasAtmosphereSurface(
                 scene: AtlasAtmosphereScene.coffeePreparation,
                 active: !flow.cancelled,
-                child: Scaffold(
+                child: atlasScaffold(
                   key: const ValueKey('fortune-preparation-host'),
                   appBar: AppBar(
                     automaticallyImplyLeading: false,

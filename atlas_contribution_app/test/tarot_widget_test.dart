@@ -1,4 +1,5 @@
 import 'home_action_finder.dart';
+import 'package:atlas_contribution_app/src/coffee_loading_animation.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -84,6 +85,28 @@ void main() {
   late TarotStore store;
   late TarotRuntime runtime;
   var calls = 0;
+  double verticalExtent(WidgetTester tester) {
+    final scrolls = find
+        .byType(Scrollable)
+        .evaluate()
+        .where(
+          (element) =>
+              axisDirectionToAxis(
+                (element.widget as Scrollable).axisDirection,
+              ) ==
+              Axis.vertical,
+        );
+    return scrolls.isEmpty
+        ? 0
+        : scrolls
+              .map(
+                (element) =>
+                    (element as StatefulElement).state as ScrollableState,
+              )
+              .map((state) => state.position.maxScrollExtent)
+              .reduce((a, b) => a > b ? a : b);
+  }
+
   setUpAll(() async {
     final icons = FontLoader("MaterialIcons")
       ..addFont(rootBundle.load("fonts/MaterialIcons-Regular.otf"));
@@ -202,7 +225,7 @@ void main() {
   }
 
   testWidgets(
-    'Atlas exposes four destinations and keeps coffee landing intact',
+    'Atlas exposes five destinations and keeps coffee landing intact',
     (tester) async {
       final source = _CoffeeUiStore(Directory('${temp.path}/coffee'));
       await tester.runAsync(source.initialize);
@@ -223,21 +246,37 @@ void main() {
       );
       await settleIo(tester);
       expect(homeAction('Fincanını Tara'), findsOneWidget);
-      expect(find.byType(NavigationDestination), findsNWidgets(4));
+      expect(find.byType(NavigationDestination), findsNWidgets(5));
+      expect(
+        tester
+            .widgetList<NavigationDestination>(
+              find.byType(NavigationDestination),
+            )
+            .map((d) => d.label),
+        ['Kahve', 'Tarot', 'Ay Işığı', 'Kayıtlarım', 'Ayarlar'],
+      );
       await capture(tester, key, '01-coffee-home');
-      await tester.runAsync(() => tester.tap(find.text('Tarot')));
+      await tester.runAsync(
+        () => tester.tap(
+          find.byWidgetPredicate(
+            (w) => w is NavigationDestination && w.label == 'Tarot',
+          ),
+        ),
+      );
       await settleIo(tester);
       expect(find.byKey(const ValueKey('tarot-start-three')), findsOneWidget);
       expect(homeAction('Günün Kartı'), findsOneWidget);
       await capture(tester, key, '02-tarot-home');
-      await tester.runAsync(() => tester.tap(find.text('Kayıtlarım')));
+      await tester.runAsync(() => tester.tap(mainDestination('Kayıtlarım')));
       await settleIo(tester);
       expect(find.text('Tarot Geçmişi'), findsNothing);
       await tester.runAsync(
         () => tester.tap(
           find.descendant(
             of: find.byType(NavigationBar),
-            matching: find.text('Kahve'),
+            matching: find.byWidgetPredicate(
+              (w) => w is NavigationDestination && w.label == 'Kahve',
+            ),
           ),
         ),
       );
@@ -436,11 +475,21 @@ void main() {
         ),
       );
       await settleIo(tester);
-      final nav = tester.getRect(find.byType(NavigationBar));
-      final label = tester.getRect(find.text('Kayıtlarım'));
+      final nav = tester.getRect(
+        find.byKey(const ValueKey('atlas-navigation')),
+      );
+      final label = tester.getRect(
+        find.byKey(const ValueKey('atlas-navigation-caption')),
+      );
       expect(label.bottom <= nav.bottom, true);
       expect(label.top >= nav.top, true);
-      await tester.runAsync(() => tester.tap(find.text('Tarot')));
+      await tester.runAsync(
+        () => tester.tap(
+          find.byWidgetPredicate(
+            (w) => w is NavigationDestination && w.label == 'Tarot',
+          ),
+        ),
+      );
       await settleIo(tester);
       await capture(tester, key, '10-small-navigation-large-text');
       expect(tester.takeException(), isNull);
@@ -575,7 +624,21 @@ void main() {
               );
               await settleIo(tester);
             }
+            if (entry.key == 'selection' ||
+                entry.key == 'chosen' ||
+                entry.key == 'daily') {
+              expect(
+                verticalExtent(tester),
+                0,
+                reason: '${entry.key} must fit one page',
+              );
+            }
             if (entry.key == 'chosen' || entry.key == 'daily') {
+              final opener = find.byKey(const ValueKey('tarot-mood-open'));
+              if (opener.evaluate().isNotEmpty) {
+                await tester.tap(opener);
+                await settleIo(tester);
+              }
               for (final mood in TarotMood.values) {
                 final target = find.byKey(ValueKey('tarot-mood-${mood.name}'));
                 await tester.ensureVisible(target);
@@ -1089,10 +1152,7 @@ void main() {
     final cardBounds = tester.getRect(
       find.byKey(const ValueKey('tarot-slot-0')),
     );
-    final scroll = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position
-        .maxScrollExtent;
+    final scroll = verticalExtent(tester);
     expect(guide(0), findsOneWidget);
     expect(guide(1), findsNothing);
     final bytes = await tester.runAsync(
@@ -1336,26 +1396,37 @@ void main() {
           );
           final slot = find.byKey(const ValueKey('tarot-slot-0'));
           final bounds = tester.getRect(slot);
-          final scroll = tester
-              .state<ScrollableState>(find.byType(Scrollable).first)
-              .position
-              .maxScrollExtent;
+          final scroll = verticalExtent(tester);
           final mood = tester.getRect(
-            find.byKey(const ValueKey('tarot-mood-picker')),
+            find.byKey(
+              ValueKey(
+                find
+                        .byKey(const ValueKey('tarot-mood-open'))
+                        .evaluate()
+                        .isNotEmpty
+                    ? 'tarot-mood-open'
+                    : 'tarot-mood-picker',
+              ),
+            ),
           );
           await tester.pump(const Duration(milliseconds: 800));
           expect(tester.getRect(slot), bounds);
           expect(
-            tester.getRect(find.byKey(const ValueKey('tarot-mood-picker'))),
+            tester.getRect(
+              find.byKey(
+                ValueKey(
+                  find
+                          .byKey(const ValueKey('tarot-mood-open'))
+                          .evaluate()
+                          .isNotEmpty
+                      ? 'tarot-mood-open'
+                      : 'tarot-mood-picker',
+                ),
+              ),
+            ),
             mood,
           );
-          expect(
-            tester
-                .state<ScrollableState>(find.byType(Scrollable).first)
-                .position
-                .maxScrollExtent,
-            scroll,
-          );
+          expect(verticalExtent(tester), scroll);
           expect(guide(0), findsOneWidget);
           expect(guide(1), findsNothing);
           expect(tester.takeException(), isNull);
@@ -1370,6 +1441,64 @@ void main() {
       expect(calls, 0);
     },
   );
+
+  testWidgets('retry, loading and error preserve the same finite layout', (
+    tester,
+  ) async {
+    final draw = fixture().copy(
+      result: const TarotResult(
+        state: TarotResultState.failed,
+        error: 'Test hatası',
+      ),
+    );
+    await saveDraw(tester, draw);
+    final response = Completer<String>();
+    final started = Completer<void>();
+    final held = TarotRuntime(
+      store: store,
+      catalog: catalog(),
+      promptVersion: 'test',
+      promptHash: 'test',
+      generateReading: (_, _) {
+        started.complete();
+        return response.future;
+      },
+    );
+    await mount(
+      tester,
+      TarotDrawPage(runtime: held, draw: draw),
+      size: const Size(384, 832),
+      reduced: true,
+    );
+    final keys = [
+      'tarot-selected-slots',
+      'tarot-mood-picker',
+      'tarot-action-area',
+      'tarot-status-area',
+    ];
+    List<Rect> bounds() => [
+      for (final key in keys) tester.getRect(find.byKey(ValueKey(key))),
+    ];
+    final before = bounds();
+    await tester.runAsync(
+      () => tester.tap(find.byKey(const ValueKey('tarot-generate'))),
+    );
+    await settleIo(tester);
+    expect(started.isCompleted, isTrue);
+    expect(find.byType(CoffeeLoadingAnimation), findsOneWidget);
+    expect(find.textContaining('Kimi'), findsNothing);
+    expect(bounds(), before);
+    expect(verticalExtent(tester), 0);
+    response.completeError(StateError('Yapay test hatası'));
+    await settleIo(tester);
+    expect(find.text('Yeniden Dene'), findsOneWidget);
+    expect(bounds(), before);
+    expect(verticalExtent(tester), 0);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    held.dispose();
+    expect(calls, 0);
+  });
 
   testWidgets('ready tarot fits A56 without scrolling and keeps mood layout', (
     tester,
@@ -1392,10 +1521,8 @@ void main() {
         reduced: true,
         padding: const EdgeInsets.only(top: 40, bottom: 48),
       );
-      final scroll = tester
-          .state<ScrollableState>(find.byType(Scrollable).first)
-          .position;
-      expect(scroll.maxScrollExtent, 0, reason: 'A56 scale $scale');
+      final scroll = verticalExtent(tester);
+      expect(scroll, 0, reason: 'A56 scale $scale');
       final generate = tester.getRect(
         find.byKey(const ValueKey('tarot-generate')),
       );
@@ -1427,7 +1554,7 @@ void main() {
         lessThan(tester.getRect(find.text('Mutlu')).top),
       );
       debugPrint(
-        'PHONE_METRICS ${jsonEncode({'scale': scale, 'scroll': scroll.maxScrollExtent, 'buttonBottom': tester.getRect(find.byKey(const ValueKey('tarot-generate'))).bottom})}',
+        'PHONE_METRICS ${jsonEncode({'scale': scale, 'scroll': scroll, 'buttonBottom': tester.getRect(find.byKey(const ValueKey('tarot-generate'))).bottom})}',
       );
       await capture(tester, key, 'phone-ready-${scale}x');
       await tester.pumpWidget(const SizedBox());
